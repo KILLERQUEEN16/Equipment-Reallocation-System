@@ -323,22 +323,21 @@ export function IntelligencePanel({
                 </span>
               </div>
               <p>
-                {tr("Última execução:")}
-                {dateTime(executedAt)} · {label(event.status)}
+                {tr("Última execução:")} {dateTime(executedAt)} ·{" "}
+                {label(event.status)}
               </p>
               <details className="engine-details">
                 <summary>{tr("Entradas, saídas e histórico")}</summary>
                 <p>
-                  {tr("Entradas:")}
-                  {data.clients.length}
-                  {tr("clientes,")}
-                  {data.tasks.length} {tr("tarefas e data operacional")}
+                  {tr("Entradas:")} {number(data.clients.length)}{" "}
+                  {tr("clientes,")} {number(data.tasks.length)}{" "}
+                  {tr("tarefas e data operacional")}
                   {dateLabel(report.today)}.
                 </p>
                 <p>
-                  {tr("Saídas:")}
-                  {event.findings.length}
-                  {tr("resultados neste núcleo ·")} {report.proposals.length}
+                  {tr("Saídas:")} {number(event.findings.length)}{" "}
+                  {tr("resultados neste núcleo ·")}{" "}
+                  {number(report.proposals.length)}{" "}
                   {tr("propostas coordenadas na operação.")}
                 </p>
                 <p>
@@ -412,11 +411,6 @@ export function IntelligencePanel({
             <div>
               <h2>{tr("Avaliação de risco")}</h2>
               <p>
-                {tr("Pontos brutos:")}{" "}
-                {approved?.proposal.rawScore ?? assessment.rawScore}/
-                {riskCeiling}
-                {tr(". Normalizado = arredondar(pontos × 100 ÷")} {riskCeiling}
-                ).{" "}
                 {approved
                   ? tr("Intervenção aprovada")
                   : tr("Problema operacional em foco")}
@@ -483,6 +477,11 @@ export function IntelligencePanel({
                 )}
               </div>
               <p className="cc-comparison-note">
+                {tr("Pontos brutos:")}{" "}
+                {approved?.proposal.rawScore ?? assessment.rawScore}/
+                {riskCeiling}
+                {tr(". Normalizado = arredondar(pontos × 100 ÷")} {riskCeiling}
+                ).{" "}
                 {approved
                   ? `${approved.ownerLoad} tarefas em aberto com o novo responsável no momento da aprovação.`
                   : after !== undefined
@@ -501,7 +500,7 @@ export function IntelligencePanel({
                   {(approved?.proposal.evidence ?? assessment.evidence)
                     .split(" · ")
                     .map((factor, index) => (
-                      <li key={index}>{factor}</li>
+                      <li key={index}>{operationalText(factor)}</li>
                     ))}
                 </ul>
               </div>

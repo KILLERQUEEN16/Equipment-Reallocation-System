@@ -146,3 +146,23 @@ test("aprova duas propostas em uma gravação após revisão de capacidade", asy
     true,
   );
 });
+
+test("abre os sete núcleos com uma operação sem tarefas", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "lazarus-ul001-v1",
+      JSON.stringify({ clients: [], tasks: [], activity: [] }),
+    );
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Central de inteligência", exact: true })
+    .click();
+  await expect(page.locator(".engine-card")).toHaveCount(7);
+  await expect(
+    page.getByRole("region", { name: "Avaliação de risco" }),
+  ).toContainText("Nenhuma tarefa em aberto.");
+  await expect(
+    page.getByRole("button", { name: "Executar avaliação" }),
+  ).toBeVisible();
+});

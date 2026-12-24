@@ -806,7 +806,9 @@ function App() {
                     <h2>{operationalText(a.title)}</h2>
                     <p>{operationalText(a.cause)}</p>
                     {a.reasons.length > 1 && (
-                      <small>{a.reasons.join(" · ")}</small>
+                      <small>
+                        {a.reasons.map(operationalText).join(" · ")}
+                      </small>
                     )}
                     {a.score !== undefined && (
                       <small>

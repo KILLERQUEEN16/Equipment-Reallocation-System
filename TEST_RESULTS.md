@@ -67,7 +67,8 @@ All 12 unit tests, 4 production-browser regressions, TypeScript and the producti
 
 ## Intervenção crítica · Awakening 0.2.1
 
-- 23 testes unitários, 7 testes Playwright, TypeScript e build de produção passaram.
+- 23 testes unitários, 8 testes Playwright, TypeScript e build de produção passaram.
 - Evidência do caso inicial: 1 incidente, 3 sinais, 119 pontos brutos e 85/100 normalizado.
 - Testes verificaram reserva cumulativa, capacidade final de lote, rejeição persistida, revalidação de propostas, dependências e distinção entre risco observado e previsto.
 - O modo de revisão no Chromium com perfil Pixel 7 confirmou o comando manual, o incidente único para a tarefa inicial e a largura móvel. A aprovação, a troca de idioma e a persistência após recarregar foram testadas em navegador automatizado.
+- Revisão adicional: os sete núcleos abriram com uma operação vazia, sem depender da existência de tarefas para renderizar a avaliação de risco.
