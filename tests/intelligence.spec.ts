@@ -1,0 +1,35 @@
+import {expect,test} from '@playwright/test';
+
+test('operator approves a coordinated approaching-deadline intervention',async ({page})=>{
+  await page.goto('/');
+  const snapshot=()=>page.evaluate(()=>localStorage.getItem('lazarus-ul001-v1'));
+  const initial=await snapshot();
+  await page.getByRole('button',{name:'Core Intelligence',exact:true}).click();
+  await expect(page.locator('.engine-card')).toHaveCount(7);
+  await page.getByRole('button',{name:/CHRONOS-06/}).click();
+  await expect(page.getByRole('heading',{name:'Deadline and dependency assessment'})).toBeVisible();
+  await page.getByLabel('Autonomy level').selectOption('0');
+  await expect(page.getByRole('heading',{name:'Intervention queue'})).toHaveCount(0);
+  await page.getByLabel('Autonomy level').selectOption('1');
+  await expect(page.getByRole('button',{name:'Prepare assignment'})).toHaveCount(0);
+  await page.getByLabel('Autonomy level').selectOption('2');
+  await page.getByLabel('Approaching deadlines only').check();
+  const row=page.locator('.intervention').filter({hasText:'Lucky Lane Bowling Center'}).filter({hasText:'4 days remaining'}).first();
+  await expect(row).toBeVisible();
+  await row.getByRole('button',{name:'Prepare assignment'}).click();
+  const review=page.getByRole('region',{name:'Prepared intervention'});
+  await expect(review).toContainText('Alex Morgan → Casey Patel');
+  const risk = page.getByRole('region',{name:'Risk assessment'});
+  await expect(risk).toContainText('Projected if approved');
+  await expect(risk).toContainText('30/100');
+  expect(await snapshot()).toBe(initial);
+  await review.getByRole('button',{name:'Approve assignment'}).click();
+  await expect(page.getByRole('status')).toContainText('Approved and recorded by AEGIS-05');
+  await expect(row).toHaveCount(0);
+  await expect(risk).toContainText('After approval');
+  await expect(risk).toContainText('30/100');
+  await page.reload();
+  await page.getByRole('button',{name:'Activity history',exact:true}).click();
+  await expect(page.locator('.history')).toContainText('AEGIS-05 | Operator approved');
+  await expect(page.locator('.history')).toContainText('Accountable: Casey Patel');
+});
