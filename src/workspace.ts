@@ -1,3 +1,4 @@
+import type { AuditEvent } from "./audit";
 import {
   date,
   seed,
@@ -149,9 +150,33 @@ export function saveTask(data: Data, draft: Task, today = date()): Data {
     throw Error(
       `A mudança deixaria pré-requisitos em aberto na tarefa concluída “${affected.title}”.`,
     );
+  const at = new Date().toISOString();
+  const event: AuditEvent = {
+    id: `${at}:task:${task.id}:${data.activity.length}`,
+    at,
+    decision: "Task saved",
+    record: {
+      id: task.id,
+      kind: "task",
+      title: task.title,
+      client:
+        data.clients.find((client) => client.id === task.client)?.name ?? "",
+    },
+    before: previous
+      ? { owner: previous.owner, due: previous.due, status: previous.status }
+      : null,
+    after: { owner: task.owner, due: task.due, status: task.status },
+    evidence: [],
+    dependencies: chain?.path.map((item) => item.id) ?? [],
+    reason: task.resolution,
+  };
   return {
     ...next,
-    activity: [taskAudit(previous, task, data.clients), ...data.activity],
+    audit: [event, ...(data.audit ?? [])],
+    activity: [
+      `${taskAudit(previous, task, data.clients)} | audit:${event.id}`,
+      ...data.activity,
+    ],
   };
 }
 
@@ -168,11 +193,30 @@ export function saveClient(data: Data, draft: Client): Data {
     : [...data.clients, client];
   if (!validateBackup({ ...data, clients }))
     throw Error("Revise o nome, a etapa e a data de renovação do cliente.");
+  const at = new Date().toISOString();
+  const event: AuditEvent = {
+    id: `${at}:client:${client.id}:${data.activity.length}`,
+    at,
+    decision: "Client saved",
+    record: {
+      id: client.id,
+      kind: "client",
+      title: client.name,
+      client: client.name,
+    },
+    before: previous
+      ? { owner: previous.owner, due: previous.renewal, status: previous.stage }
+      : null,
+    after: { owner: client.owner, due: client.renewal, status: client.stage },
+    evidence: [],
+    dependencies: [],
+  };
   return {
     ...data,
     clients,
+    audit: [event, ...(data.audit ?? [])],
     activity: [
-      `${new Date().toISOString()} | ${previous ? "Cliente atualizado" : "Cliente criado"}: ${client.name} [${client.id}] | Responsável: ${client.owner || "Sem responsável"}`,
+      `${new Date().toISOString()} | ${previous ? "Cliente atualizado" : "Cliente criado"}: ${client.name} [${client.id}] | Responsável: ${client.owner || "Sem responsável"} | audit:${event.id}`,
       ...data.activity,
     ],
   };

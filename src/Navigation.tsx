@@ -106,7 +106,7 @@ export function Navigation({
         </nav>
         <div className="release-note">
           <b>Awakening</b>
-          <span>0.2.1</span>
+          <span>0.2.2</span>
           <small>{tr("Dados salvos neste navegador")}</small>
         </div>
       </div>

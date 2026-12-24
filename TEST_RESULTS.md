@@ -72,3 +72,14 @@ All 12 unit tests, 4 production-browser regressions, TypeScript and the producti
 - Testes verificaram reserva cumulativa, capacidade final de lote, rejeição persistida, revalidação de propostas, dependências e distinção entre risco observado e previsto.
 - O modo de revisão no Chromium com perfil Pixel 7 confirmou o comando manual, o incidente único para a tarefa inicial e a largura móvel. A aprovação, a troca de idioma e a persistência após recarregar foram testadas em navegador automatizado.
 - Revisão adicional: os sete núcleos abriram com uma operação vazia, sem depender da existência de tarefas para renderizar a avaliação de risco.
+
+## Awakening 0.2.2
+
+| Validation | Result |
+| --- | --- |
+| `npm run typecheck` | Passed |
+| `npm run build` | Passed |
+| `npm test` | 25 passed |
+| `npm run test:e2e` | 9 passed |
+
+The mobile recovery test verified the English default, search and labeled list layout, owner and deadline approval, persistent Portuguese selection, structured audit persistence and audit CSV download. Unit coverage includes risk normalization, capacity reservations, stale proposals, forecast and observed risk parity, preservation of blocked status, rejection and backup validation. Mobile verification uses Pixel 7 emulation rather than physical hardware.

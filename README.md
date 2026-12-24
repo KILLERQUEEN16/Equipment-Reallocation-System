@@ -142,3 +142,7 @@ Open **Core Intelligence**. CORE-00 coordinates typed engine reports in the brow
 Level 0 shows observations. Level 1 adds recommendations. Level 2 lets operators prepare an assignment and explicitly approve it. Preparing an intervention makes no record changes. Approval requires matching current task, client, dependency and workload evidence. It saves the owner update and audit entry together. Existing LocalStorage records and the JSON schema remain compatible. The cores run in the open browser and recalculate on workspace or calendar-date changes. Date conflict rules use due dates and assigned commitments rather than a calendar integration or estimated work durations.
 
 The coordinated demo uses an approaching Lucky Lane Bowling Center assignment. See [the demo walkthrough](delivery/intelligence/DEMO.md).
+
+## Awakening 0.2.2
+
+[Release notes and engineering verification](AWAKENING-022.md)

@@ -1,3 +1,4 @@
+import { validAudit, type AuditEvent } from "./audit";
 import { dependencyPaths } from "./dependencies";
 import {
   dateLabel,
@@ -61,6 +62,7 @@ export interface Data {
   clients: Client[];
   tasks: Task[];
   activity: string[];
+  audit?: AuditEvent[];
   rejectedDecisions?: { taskId: string; signature: string }[];
 }
 const operationalCalendar = new Intl.DateTimeFormat("en-CA", {
@@ -354,6 +356,10 @@ export function validate(v: unknown): v is Data {
     Array.isArray(d.tasks) &&
     Array.isArray(d.activity) &&
     d.activity.every((x) => typeof x === "string") &&
+    (d.audit === undefined ||
+      (Array.isArray(d.audit) &&
+        d.audit.every(validAudit) &&
+        new Set(d.audit.map((event) => event.id)).size === d.audit.length)) &&
     (d.rejectedDecisions === undefined ||
       (Array.isArray(d.rejectedDecisions) &&
         d.rejectedDecisions.every(

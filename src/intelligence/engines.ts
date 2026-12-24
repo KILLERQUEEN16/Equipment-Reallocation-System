@@ -155,22 +155,26 @@ export function sentinel(
     const client = clients.get(task.client);
     const factors = [
       {
+        factor: "deadline",
         points:
           remaining < 0 ? 35 : remaining <= 3 ? 25 : remaining <= 7 ? 15 : 0,
         text: daysLabel(remaining),
       },
       {
+        factor: "priority",
         points:
           task.priority === "High" ? 15 : task.priority === "Medium" ? 8 : 0,
         text: `prioridade ${({ High: "alta", Medium: "média", Low: "baixa" } as Record<string, string>)[task.priority] ?? label(task.priority).toLowerCase()}`,
       },
       {
+        factor: "dependency",
         points: blockers.length || task.status === "Blocked" ? 20 : 0,
         text: blockers.length
           ? `${number(blockers.length)} ${blockers.length === 1 ? "pré-requisito pendente" : "pré-requisitos pendentes"}`
           : "tarefa bloqueada",
       },
       {
+        factor: "ownership",
         points: owners.includes(task.owner)
           ? ownerLoad > capacity
             ? 15
@@ -181,12 +185,14 @@ export function sentinel(
           : "sem responsável",
       },
       {
+        factor: "client",
         points: client ? Math.round((100 - client.health) / 5) : 20,
         text: client
           ? `saúde do cliente ${client.health}/100`
           : "cliente não localizado",
       },
       {
+        factor: "conflict",
         points: problem ? 30 : conflict ? 15 : sameDay >= 3 ? 10 : 0,
         text:
           problem ||
@@ -370,4 +376,28 @@ export function validateBackup(value: unknown): value is Data {
     validate(value) &&
     [...dependencyPaths(value.tasks).values()].every((path) => !path.problem)
   );
+}
+
+/** A reschedule must keep the selected delivery after every unresolved prerequisite. */
+export function validateRecoverySchedule(
+  data: Data,
+  rescheduled: readonly string[],
+  today: string,
+) {
+  if (!rescheduled.length) return;
+  const paths = dependencyPaths(data.tasks);
+  for (const id of rescheduled) {
+    const task = data.tasks.find((row) => row.id === id);
+    const chain = paths.get(id);
+    if (
+      !task ||
+      !chain ||
+      chain.problem ||
+      !validDate(task.due) ||
+      task.due < today ||
+      chain.path.some((step) => !closed(step) && step.due >= task.due)
+    ) {
+      throw Error("O novo prazo deve vir depois dos pré-requisitos pendentes.");
+    }
+  }
 }

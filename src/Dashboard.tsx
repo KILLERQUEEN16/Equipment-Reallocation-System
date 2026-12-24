@@ -1,3 +1,4 @@
+import { auditRows, historyText } from "./AuditHistory";
 import { operationalText } from "./locale";
 import { t as tr } from "./locale";
 import {
@@ -7,7 +8,7 @@ import {
   ShieldAlert,
   Users,
 } from "lucide-react";
-import { dateLabel, label as pt, localizeLegacyAudit, number } from "./locale";
+import { dateLabel, label as pt, number } from "./locale";
 import {
   capacity,
   owners,
@@ -50,7 +51,11 @@ export function Dashboard({
           [
             tr("Clientes ativos"),
             m.active,
-            "de " + number(d.clients.length) + " clientes cadastrados",
+            tr("de") +
+              " " +
+              number(d.clients.length) +
+              " " +
+              tr("clientes cadastrados"),
           ],
           [tr("Tarefas em aberto"), m.open, tr("Em toda a equipe")],
           [tr("Tarefas vencidas"), m.overdue, tr("Precisam de atenção")],
@@ -164,7 +169,7 @@ export function Dashboard({
               <ArrowUpRight size={14} />
             </button>
           </div>
-          <div className="table-wrap">
+          <div className="table-wrap operational-table">
             <table>
               <thead>
                 <tr>
@@ -186,15 +191,18 @@ export function Dashboard({
                       tabIndex={0}
                       onKeyDown={(e) => e.key === "Enter" && openTask(t)}
                     >
-                      <td>
-                        <strong>{t.title}</strong>
+                      <td data-label={tr("ENTREGA")}>
+                        <strong>{operationalText(t.title)}</strong>
                         <small>
                           {d.clients.find((c) => c.id === t.client)?.name}
                         </small>
                         {t.dependency && (
                           <small className="dependency-label">
                             {tr("Depende de:")}{" "}
-                            {d.tasks.find((x) => x.id === t.dependency)?.title}{" "}
+                            {operationalText(
+                              d.tasks.find((x) => x.id === t.dependency)
+                                ?.title ?? "",
+                            )}{" "}
                             ·{" "}
                             {pt(
                               d.tasks.find((x) => x.id === t.dependency)
@@ -203,7 +211,7 @@ export function Dashboard({
                           </small>
                         )}
                       </td>
-                      <td>
+                      <td data-label={tr("RESPONSÁVEL")}>
                         <span className="avatar tiny">
                           {t.owner
                             ? t.owner
@@ -216,10 +224,13 @@ export function Dashboard({
                           {t.owner || tr("Sem responsável")}
                         </span>
                       </td>
-                      <td className={t.due < operatingDate ? "amber" : ""}>
+                      <td
+                        data-label={tr("PRAZO")}
+                        className={t.due < operatingDate ? "amber" : ""}
+                      >
                         {dateLabel(t.due)}
                       </td>
-                      <td>
+                      <td data-label={tr("SITUAÇÃO")}>
                         <span
                           className={
                             "badge " + t.status.toLowerCase().replace(" ", "-")
@@ -285,9 +296,9 @@ export function Dashboard({
             <ArrowUpRight size={14} />
           </button>
         </div>
-        {d.activity
+        {auditRows(d)
           .slice(0, 4)
-          .map(localizeLegacyAudit)
+          .map(historyText)
           .map((a, i) => (
             <p key={i}>
               <span className="dot" />

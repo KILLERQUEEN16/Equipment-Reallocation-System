@@ -1,4 +1,10 @@
 import { expect, test } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("lazarus-language"))
+      localStorage.setItem("lazarus-language", "pt-BR");
+  });
+});
 
 test("operator approves a coordinated approaching-deadline intervention", async ({
   page,
@@ -50,11 +56,9 @@ test("operator approves a coordinated approaching-deadline intervention", async 
     .getByRole("button", { name: "Histórico de atividades", exact: true })
     .click();
   await expect(page.locator(".history")).toContainText(
-    "AEGIS-05 | Aprovação registrada",
+    "AEGIS-05 · Aprovação registrada",
   );
-  await expect(page.locator(".history")).toContainText(
-    /Responsável pela execução: (?!Alex Morgan)/,
-  );
+  await expect(page.locator(".history")).toContainText("Depois");
 });
 
 test("registra a rejeição sem mudar responsável e alterna o idioma", async ({

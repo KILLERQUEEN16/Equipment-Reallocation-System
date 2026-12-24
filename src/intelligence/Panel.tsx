@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import {
   approveInterventions,
+  projectInterventions,
   rejectIntervention,
   evaluate,
   type Intervention,
@@ -76,6 +77,7 @@ export function IntelligencePanel({
   openTask: (id: string) => void;
 }) {
   const [prepared, setPrepared] = useState<Intervention | null>(null);
+  const [schedule, setSchedule] = useState<string[]>([]);
   const [pending, setPending] = useState<Intervention[]>([]);
   const [reason, setReason] = useState("");
   const [showRejection, setShowRejection] = useState(false);
@@ -115,21 +117,22 @@ export function IntelligencePanel({
   // Evaluate the candidate owner on an ephemeral copy using the same engine pipeline.
   const projected = useMemo(() => {
     if (level === 0 || !proposal || stale || approved) return null;
-    const staged = new Map(
-      [...pending, proposal].map((item) => [item.taskId, item.owner]),
-    );
-    const draft = {
-      ...data,
-      tasks: data.tasks.map((task) =>
-        staged.has(task.id) ? { ...task, owner: staged.get(task.id)! } : task,
-      ),
-    };
-    return (
-      evaluate(draft, report.today).ranked.find(
-        (item) => item.task.id === proposal.taskId,
-      ) ?? null
-    );
-  }, [data, report.today, level, proposal, stale, approved, pending]);
+    try {
+      const plans = [
+        ...new Map(
+          [...pending, proposal].map((item) => [item.taskId, item]),
+        ).values(),
+      ];
+      const preview = projectInterventions(data, plans, report.today, schedule);
+      return (
+        preview.review.ranked.find(
+          (item) => item.task.id === proposal.taskId,
+        ) ?? null
+      );
+    } catch {
+      return null;
+    }
+  }, [data, report.today, level, proposal, stale, approved, pending, schedule]);
 
   function prepare(item: Intervention) {
     setTaskId(item.taskId);
@@ -165,6 +168,7 @@ export function IntelligencePanel({
         items.filter((item) => item.taskId !== prepared.taskId),
       );
       setPrepared(null);
+      setSchedule((list) => list.filter((id) => id !== prepared.taskId));
       setMessage(tr("Rejeição registrada. A tarefa permaneceu inalterada."));
     } catch (error) {
       setMessage(
@@ -177,7 +181,13 @@ export function IntelligencePanel({
   function approve() {
     if (!prepared) return;
     try {
-      const updated = approveInterventions(data, pending, level, report.today);
+      const updated = approveInterventions(
+        data,
+        pending,
+        level,
+        report.today,
+        schedule,
+      );
       if (!commit(data, updated))
         throw new Error(
           "Não foi possível gravar a intervenção. Recarregue e confira as evidências atuais.",
@@ -197,6 +207,7 @@ export function IntelligencePanel({
       );
       setPrepared(null);
       setPending([]);
+      setSchedule([]);
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -254,6 +265,7 @@ export function IntelligencePanel({
               setLevel(Number(change.target.value) as Level);
               setPrepared(null);
               setPending([]);
+              setSchedule([]);
               setApproved(null);
               setMessage("");
             }}
@@ -544,7 +556,7 @@ export function IntelligencePanel({
                     )}
                     <p>
                       {tr(
-                        "Aprovar altera a atribuição. Datas e pré-requisitos permanecem para tratamento humano.",
+                        "Aprove a atribuição e, se selecionado, o novo prazo. Pré-requisitos continuam sujeitos a validação humana.",
                       )}
                     </p>
                   </details>
@@ -597,6 +609,24 @@ export function IntelligencePanel({
             </strong>
             <p>{operationalText(prepared.evidence)}</p>
             <p>{operationalText(prepared.rationale)}</p>
+            {prepared.recoveryDue && (
+              <label className="cc-reschedule">
+                <input
+                  type="checkbox"
+                  checked={schedule.includes(prepared.taskId)}
+                  onChange={(event) =>
+                    setSchedule((list) =>
+                      event.target.checked
+                        ? [...list, prepared.taskId]
+                        : list.filter((id) => id !== prepared.taskId),
+                    )
+                  }
+                />
+                {tr("Incluir novo prazo no plano")}:{" "}
+                {dateLabel(prepared.recoveryDue)}
+              </label>
+            )}
+
             <p>
               {pending.length === 1
                 ? tr("Uma atribuição preparada.")
@@ -651,6 +681,7 @@ export function IntelligencePanel({
                 onClick={() => {
                   setPrepared(null);
                   setPending([]);
+                  setSchedule([]);
                 }}
               >
                 {tr("Cancelar")}

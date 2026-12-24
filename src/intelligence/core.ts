@@ -1,6 +1,7 @@
+import type { AuditEvent } from "../audit";
 import { riskSeverity } from "./scoring";
 import { dateLabel, daysLabel, label, number } from "../locale";
-import { capacity, date, taskAudit, type Data } from "../model";
+import { capacity, date, shiftDate, taskAudit, type Data } from "../model";
 import {
   aegis,
   atlas,
@@ -10,6 +11,7 @@ import {
   sentinel,
   validateBackup,
   validateAssignments,
+  validateRecoverySchedule,
   type Candidate,
   type Finding,
 } from "./engines";
@@ -45,6 +47,9 @@ export interface Intervention {
   rationale: string;
   signature: string;
   caseSignature: string;
+  recoveryDue?: string;
+  factors: { factor: string; points: number }[];
+  dependencies: string[];
 }
 
 function caseSignature(item: ReturnType<typeof sentinel>[number]) {
@@ -57,7 +62,10 @@ function caseSignature(item: ReturnType<typeof sentinel>[number]) {
   ]);
 }
 
-export function oracle(ranked: ReturnType<typeof nexus>): Intervention[] {
+export function oracle(
+  ranked: ReturnType<typeof nexus>,
+  today = date(),
+): Intervention[] {
   return ranked.flatMap((r) => {
     if (
       !r.candidate ||
@@ -67,6 +75,10 @@ export function oracle(ranked: ReturnType<typeof nexus>): Intervention[] {
       r.remaining > 7
     )
       return [];
+    const recoveryDue =
+      r.conflict && r.prerequisiteDue
+        ? shiftDate(r.prerequisiteDue > today ? r.prerequisiteDue : today, 1)
+        : undefined;
     const evidence = `${r.client.client.name} · saúde ${r.client.health}/100 · ${daysLabel(r.remaining)} · ${r.evidence}`;
     const rationale = `Atribua a ${r.candidate.owner}: ${r.candidate.open} em aberto + ${r.candidate.reserved} reservadas → ${r.candidate.projectedOpen}/${capacity} após esta atribuição. ${r.candidate.sameDay} com o mesmo prazo e ${r.candidate.completedSameKind} entregas registradas deste tipo.`;
     const steps = [
@@ -93,6 +105,9 @@ export function oracle(ranked: ReturnType<typeof nexus>): Intervention[] {
         candidate: r.candidate,
         alternatives: r.alternatives,
         steps,
+        recoveryDue,
+        factors: r.factors.map(({ factor, points }) => ({ factor, points })),
+        dependencies: [...r.blockers].reverse().map((task) => task.id),
         remaining: r.remaining,
         evidence,
         rationale,
@@ -105,6 +120,7 @@ export function oracle(ranked: ReturnType<typeof nexus>): Intervention[] {
           r.rawScore,
           r.alternatives,
           r.remaining,
+          recoveryDue,
         ]),
       },
     ];
@@ -249,7 +265,7 @@ export function evaluate(data: Data, today = date()) {
     integrity.length || !backupValid ? "Review needed" : "Evaluated",
   );
 
-  const proposals = oracle(ranked);
+  const proposals = oracle(ranked, today);
   dispatch(
     "ORACLE-04",
     "Intervenções e resumo coordenado",
@@ -275,17 +291,15 @@ export function evaluate(data: Data, today = date()) {
   return { events, proposals, ranked, today };
 }
 
-export function approveInterventions(
+export function projectInterventions(
   data: Data,
   proposed: readonly Intervention[],
-  level: Level,
   today = date(),
-): Data {
-  if (level !== 2) throw Error("A aprovação exige o nível 2.");
-  if (!proposed.length) throw Error("Selecione uma intervenção.");
-  const current = evaluate(data, today).proposals;
+  reschedule: readonly string[] = [],
+) {
+  const available = evaluate(data, today).proposals;
   const verified = proposed.map((proposal) => {
-    const match = current.find(
+    const match = available.find(
       (item) =>
         item.taskId === proposal.taskId &&
         item.signature === proposal.signature,
@@ -295,26 +309,83 @@ export function approveInterventions(
     return match;
   });
   validateAssignments(data, verified);
-  const assignments = new Map(
-    verified.map((item) => [item.taskId, item.owner]),
-  );
+  const plan = new Map(verified.map((item) => [item.taskId, item]));
+  if (reschedule.some((id) => !plan.get(id)?.recoveryDue))
+    throw Error("O novo prazo não faz parte do plano aprovado.");
   const next = {
     ...data,
-    tasks: data.tasks.map((task) =>
-      assignments.has(task.id)
-        ? { ...task, owner: assignments.get(task.id)! }
-        : task,
-    ),
+    tasks: data.tasks.map((task) => {
+      const item = plan.get(task.id);
+      return item
+        ? {
+            ...task,
+            owner: item.owner,
+            due: reschedule.includes(task.id) ? item.recoveryDue! : task.due,
+          }
+        : task;
+    }),
   };
-  const observed = evaluate(next, today).ranked;
+  validateRecoverySchedule(next, reschedule, today);
+  return { next, verified, review: evaluate(next, today) };
+}
+
+export function approveInterventions(
+  data: Data,
+  proposed: readonly Intervention[],
+  level: Level,
+  today = date(),
+  reschedule: readonly string[] = [],
+): Data {
+  if (level !== 2) throw Error("A aprovação exige o nível 2.");
+  if (!proposed.length) throw Error("Selecione uma intervenção.");
+  const { next, verified, review } = projectInterventions(
+    data,
+    proposed,
+    today,
+    reschedule,
+  );
+  const timestamp = new Date().toISOString();
+  const events = verified.map((item, index): AuditEvent => {
+    const before = data.tasks.find((task) => task.id === item.taskId)!;
+    const after = next.tasks.find((task) => task.id === item.taskId)!;
+    const risk = review.ranked.find((row) => row.task.id === item.taskId)!;
+    return {
+      id: `${timestamp}:approve:${index}:${item.taskId}`,
+      at: timestamp,
+      decision: "Approved",
+      record: {
+        id: item.taskId,
+        kind: "task",
+        title: item.title,
+        client: item.client,
+      },
+      before: {
+        owner: before.owner,
+        due: before.due,
+        status: before.status,
+        risk: { raw: item.rawScore, normalized: item.score },
+      },
+      after: {
+        owner: after.owner,
+        due: after.due,
+        status: after.status,
+        risk: { raw: risk.rawScore, normalized: risk.score },
+      },
+      evidence: item.factors,
+      dependencies: item.dependencies,
+    };
+  });
   return {
     ...next,
+    audit: [...events, ...(data.audit ?? [])],
     activity: [
-      ...verified.map((item) => {
-        const before = data.tasks.find((task) => task.id === item.taskId)!;
-        const after = next.tasks.find((task) => task.id === item.taskId)!;
-        const risk = observed.find((task) => task.task.id === item.taskId);
-        return `AEGIS-05 | Aprovação registrada | ${taskAudit(before, after, data.clients)} | Risco observado: ${item.score}/100 → ${risk?.score ?? "indisponível"}/100 | Evidências: ${item.evidence} | Recomendação: ${item.rationale}`;
+      ...events.map((event, index) => {
+        const item = verified[index];
+        return `AEGIS-05 | Aprovação registrada | ${taskAudit(
+          data.tasks.find((task) => task.id === item.taskId),
+          next.tasks.find((task) => task.id === item.taskId)!,
+          data.clients,
+        )} | Risco observado: ${item.score}/100 → ${event.after.risk?.normalized}/100 | Evidências: ${item.evidence} | Recomendação: ${item.rationale} | audit:${event.id}`;
       }),
       ...data.activity,
     ],
@@ -345,8 +416,33 @@ export function rejectIntervention(
   );
   if (!current)
     throw Error("As evidências mudaram. Prepare uma nova intervenção.");
+  const task = data.tasks.find((row) => row.id === current.taskId)!;
+  const at = new Date().toISOString();
+  const snapshot = {
+    owner: task.owner,
+    due: task.due,
+    status: task.status,
+    risk: { raw: current.rawScore, normalized: current.score },
+  };
+  const event: AuditEvent = {
+    id: `${at}:reject:${task.id}`,
+    at,
+    decision: "Rejected",
+    record: {
+      id: task.id,
+      kind: "task",
+      title: task.title,
+      client: current.client,
+    },
+    before: snapshot,
+    after: snapshot,
+    evidence: current.factors,
+    dependencies: current.dependencies,
+    reason: reason.trim(),
+  };
   return {
     ...data,
+    audit: [event, ...(data.audit ?? [])],
     rejectedDecisions: [
       ...(data.rejectedDecisions ?? []).filter(
         (item) => item.taskId !== current.taskId,
@@ -354,7 +450,7 @@ export function rejectIntervention(
       { taskId: current.taskId, signature: current.caseSignature },
     ],
     activity: [
-      `${new Date().toISOString()} | ORACLE-04 | Intervenção rejeitada | ${current.title} · ${current.client} | Motivo: ${reason.trim()}`,
+      `${new Date().toISOString()} | ORACLE-04 | Intervenção rejeitada | ${current.title} · ${current.client} | Motivo: ${reason.trim()} | audit:${event.id}`,
       ...data.activity,
     ],
   };

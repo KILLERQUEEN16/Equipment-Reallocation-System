@@ -1,7 +1,8 @@
+import { projectInterventions } from "./core";
 import { describe, expect, it } from "vitest";
-import { capacity, owners, seed, type Task } from "../model";
+import { capacity, date, owners, seed, type Task } from "../model";
 import { approveInterventions, evaluate, rejectIntervention } from "./core";
-import { validateAssignments } from "./engines";
+import { validateAssignments, validateBackup } from "./engines";
 import { consolidateIncidents } from "./incidents";
 import { riskScale } from "./scoring";
 import { loadWorkspace, persistWorkspace } from "../workspace";
@@ -105,5 +106,61 @@ describe("coordenação operacional", () => {
     expect(() => approveInterventions(reloaded, [proposal], 2)).toThrow(
       /evidências mudaram/,
     );
+  });
+});
+
+describe("plano de recuperação com prazo e auditoria estruturada", () => {
+  it("calcula o mesmo risco no plano e após aplicação e mantém o bloqueio real", () => {
+    const data = seed();
+    const today = date();
+    const proposal = evaluate(data, today).proposals.find(
+      (item) => item.taskId === "t0",
+    )!;
+    expect(proposal.recoveryDue).toBeDefined();
+    expect(proposal.dependencies).toContain("t1");
+    const forecast = projectInterventions(data, [proposal], today, [
+      proposal.taskId,
+    ]);
+    expect(forecast.next.tasks[0].due).toBe(proposal.recoveryDue);
+    const next = approveInterventions(data, [proposal], 2, today, [
+      proposal.taskId,
+    ]);
+    expect(next.tasks).toEqual(forecast.next.tasks);
+    const measured = forecast.review.ranked.find(
+      (item) => item.task.id === "t0",
+    )!;
+    const event = next.audit![0];
+    expect(event.record.id).toBe("t0");
+    expect(event.before?.due).toBe(data.tasks[0].due);
+    expect(event.after.due).toBe(proposal.recoveryDue);
+    expect(event.after.risk).toEqual({
+      normalized: measured.score,
+      raw: measured.rawScore,
+    });
+    expect(event.evidence.reduce((sum, item) => sum + item.points, 0)).toBe(
+      proposal.rawScore,
+    );
+    expect(next.tasks[0].dependency).toBe("t1");
+    expect(next.tasks[0].status).toBe("Blocked");
+    expect(() =>
+      approveInterventions(next, [proposal], 2, today, [proposal.taskId]),
+    ).toThrow(/evidências mudaram/);
+  });
+
+  it("valida os campos estruturados ao carregar cópias", () => {
+    const data = seed();
+    const proposal = evaluate(data).proposals[0];
+    const rejected = rejectIntervention(data, proposal, 2, "Validar agenda.");
+    expect(rejected.audit?.[0]).toMatchObject({
+      decision: "Rejected",
+      reason: "Validar agenda.",
+      record: { id: proposal.taskId },
+    });
+    expect(validateBackup(rejected)).toBe(true);
+    const invalid = {
+      ...rejected,
+      audit: [{ ...rejected.audit![0], at: "invalid" }],
+    };
+    expect(validateBackup(invalid)).toBe(false);
   });
 });

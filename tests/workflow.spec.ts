@@ -1,4 +1,10 @@
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("lazarus-language"))
+      localStorage.setItem("lazarus-language", "pt-BR");
+  });
+});
 test("guided workflow, persistence, portability, and mobile", async ({
   page,
 }) => {
@@ -6,7 +12,9 @@ test("guided workflow, persistence, portability, and mobile", async ({
   await expect(
     page.getByRole("heading", { name: "Painel de operações" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Dados e configurações", exact:true }).click();
+  await page
+    .getByRole("button", { name: "Dados e configurações", exact: true })
+    .click();
   await page.getByRole("button", { name: "Iniciar demonstração" }).click();
   await page.getByRole("button", { name: "Abrir tarefa", exact: true }).click();
   const dialog = page.getByRole("dialog");
@@ -50,11 +58,9 @@ test("guided workflow, persistence, portability, and mobile", async ({
     .getByRole("button", { name: "Histórico de atividades", exact: true })
     .click();
   await expect(page.locator(".history")).toContainText(
-    "Resolução: Venue manager approved assets",
+    "Venue manager approved assets",
   );
-  await expect(page.locator(".history")).toContainText(
-    "Responsável pela execução: Alex Morgan",
-  );
+  await expect(page.locator(".history")).toContainText("Alex Morgan");
   await page.reload();
   await page.getByRole("button", { name: "Tarefas", exact: true }).click();
   await page
@@ -71,13 +77,11 @@ test("guided workflow, persistence, portability, and mobile", async ({
   expect((await downloadPromise).suggestedFilename()).toBe(
     "lazarus-backup.json",
   );
-  await page
-    .getByLabel("Restaurar cópia JSON")
-    .setInputFiles({
-      name: "backup.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(saved)),
-    });
+  await page.getByLabel("Restaurar cópia JSON").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(saved)),
+  });
   await expect(page.getByRole("status")).toContainText("Cópia restaurada.");
   await page.getByRole("button", { name: "Redefinir demonstração" }).click();
   await page.getByRole("button", { name: "Confirmar redefinição" }).click();

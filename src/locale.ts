@@ -156,6 +156,69 @@ export function operationalText(value: string) {
     text = text.replaceAll(translated, canonical);
   }
   const phrases: [RegExp, string][] = [
+    [/ está sem responsável\./g, " has no owner."],
+    [
+      /Demonstração iniciada com (\d+) unidades fictícias, (\d+) integrantes e (\d+) tarefas\./g,
+      "Demonstration opened with $1 fictional venues, $2 team members and $3 tasks.",
+    ],
+    [/ · risco (\d+)\/100/g, " · risk $1/100"],
+    [/ · risco da tarefa/g, " · task risk"],
+    [
+      /(\d+) tarefas abertas avaliadas · (\d+) sugestões de atribuição/g,
+      "$1 open tasks assessed · $2 proposed assignments",
+    ],
+    [/(\d+) relatórios recebidos/g, "$1 reports received"],
+    [
+      /Revise as evidências e aprove a atribuição antes de aplicá-la\./g,
+      "Review the evidence and approve the assignment before applying it.",
+    ],
+    [/Continue acompanhando a operação\./g, "Continue monitoring operations."],
+    [
+      /Conclua o pré-requisito antes de retomar a tarefa\./g,
+      "Complete the prerequisite before resuming the task.",
+    ],
+    [
+      /Fale com (.+?), resolva os pré-requisitos e registre o desfecho\./g,
+      "Contact $1, resolve prerequisites and record the outcome.",
+    ],
+    [/cadeia de pré-requisitos:/g, "prerequisite chain:"],
+    [
+      /tarefas do responsável na mesma data/g,
+      "owner tasks with the same deadline",
+    ],
+    [
+      /Antecipe o pré-requisito ou combine um novo prazo para a tarefa\./g,
+      "Move the prerequisite earlier or agree a new deadline for the task.",
+    ],
+    [
+      /Confirme o responsável e o andamento antes do vencimento\./g,
+      "Confirm the owner and progress before the deadline.",
+    ],
+    [
+      /Revise com o responsável a carga de trabalho para essa data\./g,
+      "Review the workload on that date with the owner.",
+    ],
+    [/(\d+)\/100 de saúde/g, "health $1/100"],
+    [/tarefas de implantação vencidas/g, "overdue onboarding tasks"],
+    [/incidentes em aberto/g, "open incidents"],
+    [/entregas concluídas/g, "completed deliveries"],
+    [/renovação:/g, "renewal:"],
+    [/risco registrado/g, "recorded risk"],
+    [/tarefa bloqueada/g, "blocked task"],
+    [/Sem fatores de risco com pontuação/g, "No scored risk factors"],
+    [
+      /Confirme o andamento com o responsável pelo cliente\./g,
+      "Check progress with the client owner.",
+    ],
+    [/Revise a atribuição para (.+?)\./g, "Review assignment to $1."],
+    [
+      /Consulte o resultado no histórico de atividades\./g,
+      "Review the result in activity history.",
+    ],
+    [/Dados válidos para cópia/g, "Records ready for backup"],
+    [/registros de auditoria/g, "audit records"],
+    [/Sem responsável/g, "Unassigned"],
+
     [
       /^(\S+) tarefas em aberto, (\S+) vencidas e (\S+) com prazo nos próximos 7 dias\.$/gm,
       "$1 open tasks, $2 overdue and $3 due within seven days.",

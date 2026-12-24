@@ -348,3 +348,60 @@ Object.assign(english, {
   "A aprovação grava o conjunto de uma vez.":
     "Approval applies the batch in one save.",
 });
+
+Object.assign(english, {
+  Antes: "Before",
+  Depois: "After",
+  "Data e hora": "Date and time",
+  Decisão: "Decision",
+  Registro: "Record",
+  "Aprovação registrada": "Approval recorded",
+  "Intervenção rejeitada": "Intervention rejected",
+  "Tarefa salva": "Task saved",
+  "Cliente salvo": "Client saved",
+  "Registro legado": "Legacy record",
+  "Evidências e motivo": "Evidence and reason",
+  "Pré-requisitos pendentes": "Unresolved prerequisites",
+  "Conflito de prazo": "Deadline conflict",
+  "Incluir novo prazo no plano": "Include the proposed deadline",
+  "Aprove a atribuição e, se selecionado, o novo prazo. Pré-requisitos continuam sujeitos a validação humana.":
+    "Approve the assignment and, if selected, the new deadline. Prerequisites still require human review.",
+  "Uma tarefa só pode receber uma atribuição por decisão.":
+    "A decision can assign a task only once.",
+  "A atribuição contém tarefa, dependência ou responsável inválido.":
+    "The assignment contains an invalid task, dependency, or owner.",
+  "O novo prazo não faz parte do plano aprovado.":
+    "The new deadline is not in the approved plan.",
+  "Selecione uma intervenção.": "Select an intervention.",
+  "Não foi possível gravar a rejeição.": "Could not save the rejection.",
+  "Não foi possível registrar a rejeição.": "Could not record the rejection.",
+  "Não foi possível aprovar a intervenção.":
+    "Could not approve the intervention.",
+  "O navegador não conseguiu gravar os dados. Exporte uma cópia antes de sair.":
+    "The browser could not save the records. Export a backup before leaving.",
+  "Os dados locais mudaram em outra aba ou precisam de restauração. Recarregue antes de editar.":
+    "Local data changed in another tab or needs restoration. Reload before editing.",
+  "Os dados locais precisam ser restaurados antes de editar.":
+    "Restore a valid backup before editing.",
+});
+Object.assign(english, {
+  "O novo prazo deve vir depois dos pré-requisitos pendentes.":
+    "The new deadline must follow unresolved prerequisites.",
+});
+Object.assign(english, {
+  de: "of",
+  "clientes cadastrados": "registered clients",
+  "Os dados locais não puderam ser carregados. A demonstração está disponível para consulta. Restaure uma cópia válida para voltar a editar.":
+    "Local records could not be loaded. The demo is available for review. Restore a valid backup to resume editing.",
+  "Revise os campos obrigatórios, as datas e as referências da tarefa.":
+    "Check the required fields, dates and task references.",
+  "Revise o nome, a etapa e a data de renovação do cliente.":
+    "Check the client name, stage and renewal date.",
+  "As dependências formam um ciclo.": "The prerequisites form a cycle.",
+  "Pré-requisito inexistente.": "Prerequisite not found.",
+  "O conjunto de dados é inválido. Nenhuma alteração foi gravada.":
+    "The dataset is invalid. Changes were not saved.",
+  "Não foi possível gravar a intervenção. Recarregue e confira as evidências atuais.":
+    "Could not save the intervention. Reload and review the current evidence.",
+  "Não foi possível gravar os dados.": "Could not save the data.",
+});

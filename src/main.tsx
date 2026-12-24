@@ -1,3 +1,9 @@
+import {
+  AuditRecord,
+  auditRows,
+  exportAudit,
+  historyText,
+} from "./AuditHistory";
 import { operationalText } from "./locale";
 import { setLanguage, type Language } from "./locale";
 import { t as tr } from "./locale";
@@ -10,12 +16,7 @@ import {
   taskWindows,
 } from "./overview";
 import { Navigation, pageNames, type Page } from "./Navigation";
-import {
-  dateLabel,
-  label as pt,
-  localizeLegacyAudit,
-  searchKey,
-} from "./locale";
+import { dateLabel, label as pt, number, searchKey } from "./locale";
 import {
   loadWorkspace,
   normalizeDemoText,
@@ -81,9 +82,11 @@ const fields: Record<string, string> = {
 function App() {
   const [language, setUiLanguage] = useState<Language>(() => {
     try {
-      return localStorage.getItem("lazarus-language") === "en" ? "en" : "pt-BR";
+      return localStorage.getItem("lazarus-language") === "pt-BR"
+        ? "pt-BR"
+        : "en";
     } catch {
-      return "pt-BR";
+      return "en";
     }
   });
   setLanguage(language);
@@ -162,9 +165,10 @@ function App() {
     priorities,
   } = useMemo(() => operationalOverview(d, report), [d, report]);
   const urgent = priorities.filter((alert) => alert.severity === "High");
-  const activity = d.activity
-    .map(localizeLegacyAudit)
-    .filter((line) => searchKey(line).includes(searchKey(q)));
+  const history = auditRows(d);
+  const activity = history.filter((row) =>
+    searchKey(historyText(row)).includes(searchKey(q)),
+  );
   function save(next: Data, replace = false) {
     try {
       persistWorkspace(localStorage, d, next, replace);
@@ -251,6 +255,8 @@ function App() {
       searchKey(
         t.title +
           " " +
+          operationalText(t.title) +
+          " " +
           t.owner +
           " " +
           d.clients.find((c) => c.id === t.client)?.name,
@@ -268,6 +274,18 @@ function App() {
     visibleClients = clients.slice(0, limit);
   const demo = d.tasks.find((t) => t.id === "t0"),
     block = d.tasks.find((t) => t.id === "t1");
+  const notification = notice ? (
+    <div className="toast" role="status" aria-live="polite">
+      <span>{operationalText(notice)}</span>
+      <button
+        type="button"
+        aria-label={tr("Dispensar aviso")}
+        onClick={() => setNotice("")}
+      >
+        <X size={16} />
+      </button>
+    </div>
+  ) : null;
   return (
     <div className="shell">
       <Navigation
@@ -311,10 +329,11 @@ function App() {
           </span>
         </header>
         <main>
+          {!edit && !reset && notification}
           <div className="page-heading">
             <div>
               <div className="eyebrow">
-                LAZARUS {pageNames[page]?.toLocaleUpperCase("pt-BR")}{" "}
+                LAZARUS {tr(pageNames[page]).toLocaleUpperCase(language)}{" "}
                 <span>/ UL-001</span>
               </div>
               <h1>
@@ -507,7 +526,7 @@ function App() {
                   ].map((x) => (
                     <option key={x} value={x}>
                       {Object.hasOwn(taskWindows, x)
-                        ? taskWindows[x as keyof typeof taskWindows]
+                        ? tr(taskWindows[x as keyof typeof taskWindows])
                         : pt(x)}
                     </option>
                   ))}
@@ -588,7 +607,11 @@ function App() {
                       </div>
                       <dl>
                         <dt>{tr("Próximo marco")}</dt>
-                        <dd>{c.milestone || tr("Não definido")}</dd>
+                        <dd>
+                          {c.milestone
+                            ? operationalText(c.milestone)
+                            : tr("Não definido")}
+                        </dd>
                         <dt>{tr("Renovação")}</dt>
                         <dd>
                           {dateLabel(c.renewal)}{" "}
@@ -636,7 +659,7 @@ function App() {
                                 .toLocaleLowerCase("pt-BR")
                                 .replace(/o$/, "a")}
                             </span>
-                            <h3>{t.title}</h3>
+                            <h3>{operationalText(t.title)}</h3>
                             <p>
                               {d.clients.find((c) => c.id === t.client)?.name}
                             </p>
@@ -650,7 +673,7 @@ function App() {
                   ))}
                 </div>
               ) : (
-                <section className="panel table-wrap">
+                <section className="panel table-wrap operational-table">
                   <table>
                     <thead>
                       <tr>
@@ -670,8 +693,8 @@ function App() {
                           onKeyDown={(e) => e.key === "Enter" && openTask(t)}
                           onClick={() => openTask(t)}
                         >
-                          <td>
-                            <strong>{t.title}</strong>
+                          <td data-label={tr("TAREFA / CLIENTE")}>
+                            <strong>{operationalText(t.title)}</strong>
                             <small>
                               {d.clients.find((c) => c.id === t.client)?.name}
                             </small>
@@ -690,7 +713,7 @@ function App() {
                               </small>
                             )}
                           </td>
-                          <td>
+                          <td data-label={tr("RESPONSÁVEL")}>
                             <span
                               className={
                                 t.owner
@@ -702,6 +725,7 @@ function App() {
                             </span>
                           </td>
                           <td
+                            data-label={tr("PRAZO")}
                             className={
                               t.due < operatingDate && t.status !== "Completed"
                                 ? "amber"
@@ -710,7 +734,7 @@ function App() {
                           >
                             {dateLabel(t.due)}
                           </td>
-                          <td>
+                          <td data-label={tr("PRIORIDADE")}>
                             <span
                               className={
                                 "badge priority-" + t.priority.toLowerCase()
@@ -719,7 +743,7 @@ function App() {
                               {pt(t.priority)}
                             </span>
                           </td>
-                          <td>
+                          <td data-label={tr("SITUAÇÃO")}>
                             <span
                               className={
                                 "badge status-" +
@@ -729,7 +753,7 @@ function App() {
                               {pt(t.status)}
                             </span>
                           </td>
-                          <td>
+                          <td data-label={tr("TIPO")}>
                             {pt(t.kind || "Onboarding")}
                             <small>{pt(t.classification)}</small>
                           </td>
@@ -743,7 +767,7 @@ function App() {
                 <span>
                   {tr("Exibindo")}{" "}
                   {Math.min(limit, (page === "Atlas" ? clients : tasks).length)}{" "}
-                  de {(page === "Atlas" ? clients : tasks).length}
+                  {tr("de")} {(page === "Atlas" ? clients : tasks).length}{" "}
                   {tr("registros encontrados")}
                 </span>
                 {(page === "Atlas" ? clients : tasks).length > limit && (
@@ -879,21 +903,13 @@ function App() {
               <div className="panel-heading">
                 <h2>
                   {tr("Trilha de decisões ·")}
-                  {d.activity.length}
+                  {number(history.length)}
                   {tr("eventos")}
                 </h2>
                 <button
                   className="button"
                   onClick={() =>
-                    download(
-                      "activity.csv",
-                      csv(
-                        d.activity.map((event) => ({
-                          registro: localizeLegacyAudit(event),
-                        })),
-                      ),
-                      "text/csv",
-                    )
+                    download("activity.csv", csv(exportAudit(d)), "text/csv")
                   }
                 >
                   {tr("Exportar histórico em CSV")}
@@ -914,7 +930,10 @@ function App() {
                 />
               </label>
               {activity.slice(0, limit).map((a, i) => (
-                <p key={i}>{a}</p>
+                <AuditRecord
+                  key={a.kind === "event" ? a.event.id : i}
+                  row={a}
+                />
               ))}
               {activity.length > limit && (
                 <button className="button" onClick={() => setLimit(limit + 24)}>
@@ -1000,7 +1019,7 @@ function App() {
                 <RotateCcw size={16} />
                 {tr("Redefinir demonstração")}
               </button>
-              <h2>Awakening 0.2.1 · UL-001</h2>
+              <h2>Awakening 0.2.2 · UL-001</h2>
               <p>
                 {tr(
                   "Aplicação demonstrativa com dados locais. Consulte a documentação para importar o CSV no Airtable.",
@@ -1010,7 +1029,7 @@ function App() {
           )}
           <footer>
             <span>
-              LAZARUS UL-001 <b>/ AWAKENING 0.2.1</b>
+              LAZARUS UL-001 <b>/ AWAKENING 0.2.2</b>
             </span>
             <span>
               <span className="dot" />
@@ -1019,17 +1038,6 @@ function App() {
           </footer>
         </main>
       </div>
-      {notice && (
-        <div className="toast" role="status">
-          {operationalText(notice)}
-          <button
-            aria-label={tr("Dispensar aviso")}
-            onClick={() => setNotice("")}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
       {reset && (
         <div className="overlay">
           <section
@@ -1038,6 +1046,7 @@ function App() {
             aria-modal="true"
             aria-label={tr("Confirmar redefinição")}
           >
+            {notification}
             <h2>{tr("Redefinir os dados de demonstração?")}</h2>
             <p>
               {tr(
@@ -1076,6 +1085,7 @@ function App() {
             }
             onSubmit={submit}
           >
+            {notification}
             <div className="panel-heading">
               <h2>
                 {edit.kind === "task"
@@ -1151,7 +1161,7 @@ function App() {
                           .filter((t) => t.id !== edit.value.id)
                           .map((t) => (
                             <option key={t.id} value={t.id}>
-                              {t.title} ·{" "}
+                              {operationalText(t.title)} ·{" "}
                               {d.clients.find((c) => c.id === t.client)?.name} (
                               {pt(t.status)})
                             </option>
