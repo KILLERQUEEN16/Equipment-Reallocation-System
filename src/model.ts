@@ -61,6 +61,7 @@ export interface Data {
   clients: Client[];
   tasks: Task[];
   activity: string[];
+  rejectedDecisions?: { taskId: string; signature: string }[];
 }
 const operationalCalendar = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo",
@@ -353,6 +354,14 @@ export function validate(v: unknown): v is Data {
     Array.isArray(d.tasks) &&
     Array.isArray(d.activity) &&
     d.activity.every((x) => typeof x === "string") &&
+    (d.rejectedDecisions === undefined ||
+      (Array.isArray(d.rejectedDecisions) &&
+        d.rejectedDecisions.every(
+          (item) =>
+            item &&
+            typeof item.taskId === "string" &&
+            typeof item.signature === "string",
+        ))) &&
     d.clients.every(
       (c) =>
         c &&

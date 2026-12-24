@@ -62,9 +62,10 @@ describe("núcleos operacionais isolados", () => {
       problem: "Pré-requisito inexistente.",
     });
     const risk = sentinel(deadlines, atlas(data.clients, deadlines, today));
-    expect(risk[0].score).toBe(94);
-    expect(risk[0].severity).toBe("Critical");
-    expect(nexus(data, risk)[0].candidate?.owner).toBe(owners[0]);
+    expect(risk[0].rawScore).toBe(94);
+    expect(risk[0].score).toBe(67);
+    expect(risk[0].severity).toBe("High");
+    expect(nexus(data, risk)[0].candidate).toBeUndefined();
     expect(aegis(data, paths)[0].evidence).toContain(
       "Pré-requisito inexistente.",
     );

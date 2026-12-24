@@ -93,3 +93,22 @@ tr[tabindex]:hover{background:#222e3b}.toast{background:#293c50;border-color:#66
 
 .overview-empty{padding:12px 18px}
 :where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #9bc4ea;outline-offset:3px}
+
+.locale-control{display:flex;align-items:center;gap:6px;font-size:11px;order:1}
+.locale-control select{padding:5px 7px;font-size:11px}
+.demo-toggle{margin-bottom:12px}
+.guide>summary,.engine-details>summary,.cc-recommend summary{cursor:pointer;font-weight:600}
+.cc-graph .cc-node{min-height:48px;padding:7px}
+.cc .cc-heading{padding:10px 14px}
+.cc .cc-problem,.cc .cc-evidence,.cc .cc-recommend{padding:9px 14px}
+.cc .intervention{padding:10px 14px}
+.cc .intervention h3{font-size:14px}
+.cc .intervention p{margin:3px 0}
+.risk-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.risk-grid .risk-card{display:grid;grid-template-columns:minmax(105px,auto) 1fr auto;align-items:center;padding:10px 14px;border-top-width:1px;column-gap:10px}
+.risk-grid .risk-card h2{margin:0;font-size:15px}
+.risk-grid .risk-card p,.risk-grid .risk-card small{grid-column:2/-1;margin:3px 0}
+.risk-grid .risk-card .recommendation{grid-column:2/-1;margin:0;padding:4px 0;background:none}
+.risk-grid .risk-card>.button{grid-column:3;grid-row:1}
+.risk-grid .risk-card>div:first-child>svg{display:none}
+@media(max-width:560px){.risk-grid .risk-card{grid-template-columns:minmax(0,1fr) auto}.risk-grid .risk-card h2,.risk-grid .risk-card p,.risk-grid .risk-card small,.risk-grid .risk-card .recommendation{grid-column:1/-1}.risk-grid .risk-card>.button{grid-column:2}.locale-control{gap:3px}.breadcrumb{gap:4px}}

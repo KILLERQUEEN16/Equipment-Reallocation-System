@@ -1,5 +1,9 @@
+import { operationalText } from "../locale";
+import { t as tr } from "../locale";
+import { riskCeiling } from "./scoring";
 import {
   dateLabel,
+  dateTime,
   daysLabel,
   label,
   localizeLegacyAudit,
@@ -20,7 +24,8 @@ import {
   Users,
 } from "lucide-react";
 import {
-  approveIntervention,
+  approveInterventions,
+  rejectIntervention,
   evaluate,
   type Intervention,
   type Level,
@@ -38,11 +43,19 @@ const engines = {
   "CORE-00": { label: "Orquestração", icon: Radio },
 };
 type Engine = keyof typeof engines;
-type Comparison = { proposal: Intervention; score: number; ownerLoad: number };
+type Comparison = {
+  proposal: Intervention;
+  score: number;
+  rawScore: number;
+  ownerLoad: number;
+};
 
 export function IntelligencePanel({
   data,
   report,
+  executedAt,
+  runHistory,
+  execute,
   level,
   setLevel,
   commit,
@@ -50,12 +63,23 @@ export function IntelligencePanel({
 }: {
   data: Data;
   report: ReturnType<typeof evaluate>;
+  executedAt: string;
+  runHistory: {
+    at: string;
+    report: ReturnType<typeof evaluate>;
+    manual: number;
+  }[];
+  execute: () => void;
   level: Level;
   setLevel: (level: Level) => void;
   commit: (before: Data, after: Data) => boolean;
   openTask: (id: string) => void;
 }) {
   const [prepared, setPrepared] = useState<Intervention | null>(null);
+  const [pending, setPending] = useState<Intervention[]>([]);
+  const [reason, setReason] = useState("");
+  const [showRejection, setShowRejection] = useState(false);
+  const [queueLimit, setQueueLimit] = useState(6);
   const [approved, setApproved] = useState<Comparison | null>(null);
   const [message, setMessage] = useState("");
   const [deadlineFilter, setPrazoFilter] = useState(false);
@@ -91,10 +115,13 @@ export function IntelligencePanel({
   // Evaluate the candidate owner on an ephemeral copy using the same engine pipeline.
   const projected = useMemo(() => {
     if (level === 0 || !proposal || stale || approved) return null;
+    const staged = new Map(
+      [...pending, proposal].map((item) => [item.taskId, item.owner]),
+    );
     const draft = {
       ...data,
       tasks: data.tasks.map((task) =>
-        task.id === proposal.taskId ? { ...task, owner: proposal.owner } : task,
+        staged.has(task.id) ? { ...task, owner: staged.get(task.id)! } : task,
       ),
     };
     return (
@@ -102,19 +129,55 @@ export function IntelligencePanel({
         (item) => item.task.id === proposal.taskId,
       ) ?? null
     );
-  }, [data, report.today, level, proposal, stale, approved]);
+  }, [data, report.today, level, proposal, stale, approved, pending]);
 
   function prepare(item: Intervention) {
     setTaskId(item.taskId);
     setPrepared(item);
+    setPending((items) =>
+      items.some((existing) => existing.taskId === item.taskId)
+        ? items.map((existing) =>
+            existing.taskId === item.taskId ? item : existing,
+          )
+        : [...items, item],
+    );
+    setReason("");
+    setShowRejection(false);
     setApproved(null);
     setMessage("");
   }
 
+  const staleQueue = pending.some(
+    (item) =>
+      !report.proposals.some((current) => current.signature === item.signature),
+  );
+  function reject() {
+    if (!prepared) return;
+    try {
+      if (
+        !commit(
+          data,
+          rejectIntervention(data, prepared, level, reason, report.today),
+        )
+      )
+        throw Error("Não foi possível gravar a rejeição.");
+      setPending((items) =>
+        items.filter((item) => item.taskId !== prepared.taskId),
+      );
+      setPrepared(null);
+      setMessage(tr("Rejeição registrada. A tarefa permaneceu inalterada."));
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível registrar a rejeição.",
+      );
+    }
+  }
   function approve() {
     if (!prepared) return;
     try {
-      const updated = approveIntervention(data, prepared, level);
+      const updated = approveInterventions(data, pending, level, report.today);
       if (!commit(data, updated))
         throw new Error(
           "Não foi possível gravar a intervenção. Recarregue e confira as evidências atuais.",
@@ -125,6 +188,7 @@ export function IntelligencePanel({
       setApproved({
         proposal: prepared,
         score: next.score,
+        rawScore: next.rawScore,
         ownerLoad: next.ownerLoad,
       });
       setEngine("AEGIS-05");
@@ -132,6 +196,7 @@ export function IntelligencePanel({
         `Aprovação registrada pelo AEGIS-05. ${prepared.owner} passa a responder por ${prepared.title}. Risco ${prepared.score} → ${next.score}/100.`,
       );
       setPrepared(null);
+      setPending([]);
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -154,13 +219,13 @@ export function IntelligencePanel({
         <Icon size={17} />
         <span>
           <b>{id}</b>
-          <small>{label}</small>
+          <small>{tr(label)}</small>
         </span>
         <span
           className={`cc-node-count ${entry?.status === "Review needed" ? "signal-high" : ""}`}
         >
           {entry ? number(entry.findings.length) : "—"}
-          <span className="sr-only"> resultados</span>
+          <span className="sr-only">{tr("resultados")}</span>
         </span>
       </button>
     );
@@ -175,33 +240,42 @@ export function IntelligencePanel({
       <div className="cc-bar">
         <div>
           <Radio size={17} />
-          <strong>Central de inteligência</strong>
+          <strong>{tr("Central de inteligência")}</strong>
           <span>{dateLabel(report.today)}</span>
+          <button className="button" onClick={execute}>
+            {tr("Executar avaliação")}
+          </button>
         </div>
         <label>
-          Nível de autonomia{" "}
+          {tr("Nível de autonomia")}{" "}
           <select
             value={level}
             onChange={(change) => {
               setLevel(Number(change.target.value) as Level);
               setPrepared(null);
+              setPending([]);
               setApproved(null);
               setMessage("");
             }}
           >
-            <option value={0}>Nível 0 · Observar</option>
-            <option value={1}>Nível 1 · Recomendar</option>
-            <option value={2}>Nível 2 · Preparar para aprovação</option>
+            <option value={0}>{tr("Nível 0 · Observar")}</option>
+            <option value={1}>{tr("Nível 1 · Recomendar")}</option>
+            <option value={2}>{tr("Nível 2 · Preparar para aprovação")}</option>
           </select>
         </label>
       </div>
       <div className="cc-grid">
-        <section className="panel cc-flow" aria-label="Estado dos núcleos">
+        <section
+          className="panel cc-flow"
+          aria-label={tr("Estado dos núcleos")}
+        >
           <div className="cc-heading">
             <div>
-              <h2>Fluxo de decisão</h2>
+              <h2>{tr("Fluxo de decisão")}</h2>
               <p>
-                Selecione um núcleo para consultar as evidências da avaliação.
+                {tr(
+                  "Selecione um núcleo para consultar as evidências da avaliação.",
+                )}
               </p>
             </div>
             <GitBranch size={20} />
@@ -216,7 +290,7 @@ export function IntelligencePanel({
             </div>
             <div className="cc-join">
               <ArrowDown size={15} />
-              <span>O risco priorizado orienta a atribuição</span>
+              <span>{tr("O risco priorizado orienta a atribuição")}</span>
               <span aria-hidden="true">↲</span>
             </div>
             <div className="cc-flow-row">
@@ -227,7 +301,7 @@ export function IntelligencePanel({
               {node("CORE-00")}
             </div>
             <div className="cc-audit-path">
-              <span>As aprovações entram no histórico</span>
+              <span>{tr("As aprovações entram no histórico")}</span>
               <ArrowRight size={16} />
               {node("AEGIS-05")}
             </div>
@@ -239,34 +313,91 @@ export function IntelligencePanel({
                   <small>
                     {event.engine} · {label(event.status)}
                   </small>
-                  <h3>{event.topic}</h3>
+                  <h3>{tr(event.topic)}</h3>
                 </div>
                 <span>
                   {event.findings.length}{" "}
-                  {event.findings.length === 1 ? "resultado" : "resultados"}
+                  {event.findings.length === 1
+                    ? tr("resultado")
+                    : tr("resultados")}
                 </span>
               </div>
+              <p>
+                {tr("Última execução:")}
+                {dateTime(executedAt)} · {label(event.status)}
+              </p>
+              <details className="engine-details">
+                <summary>{tr("Entradas, saídas e histórico")}</summary>
+                <p>
+                  {tr("Entradas:")}
+                  {data.clients.length}
+                  {tr("clientes,")}
+                  {data.tasks.length} {tr("tarefas e data operacional")}
+                  {dateLabel(report.today)}.
+                </p>
+                <p>
+                  {tr("Saídas:")}
+                  {event.findings.length}
+                  {tr("resultados neste núcleo ·")} {report.proposals.length}
+                  {tr("propostas coordenadas na operação.")}
+                </p>
+                <p>
+                  {tr(
+                    "Limites: execução no navegador, sem acompanhamento em segundo plano. Capacidade e experiência são inferidas dos registros, sem escala de trabalho ou cadastro de competências.",
+                  )}
+                </p>
+                <ol>
+                  {runHistory.map((entry, index) => (
+                    <li key={index}>
+                      {dateTime(entry.at)} ·{" "}
+                      {label(
+                        entry.report.events.find(
+                          (item) => item.engine === engine,
+                        )?.status ?? "Unavailable",
+                      )}{" "}
+                      ·{" "}
+                      {entry.report.events.find(
+                        (item) => item.engine === engine,
+                      )?.findings.length ?? 0}{" "}
+                      {tr("resultados")}
+                    </li>
+                  ))}
+                </ol>
+              </details>
               {event.findings.length ? (
                 <ol className="cc-findings">
-                  {event.findings.map((finding, index) => (
+                  {event.findings.slice(0, 8).map((finding, index) => (
                     <li key={index}>
                       <div>
-                        <strong>{finding.subject}</strong>
+                        <strong>{operationalText(finding.subject)}</strong>
                         <span
                           className={`signal signal-${finding.severity.toLowerCase()}`}
                         >
                           {label(finding.severity)}
                         </span>
                       </div>
-                      <p>{localizeLegacyAudit(finding.evidence)}</p>
+                      <p>
+                        {operationalText(localizeLegacyAudit(finding.evidence))}
+                      </p>
+                      {finding.recordKind === "task" && finding.recordId && (
+                        <button
+                          className="cc-task-focus"
+                          onClick={() => openTask(finding.recordId!)}
+                        >
+                          {tr("Abrir tarefa de origem")}
+                        </button>
+                      )}
+
                       {level > 0 && (
-                        <p className="cc-action">{finding.action}</p>
+                        <p className="cc-action">
+                          {operationalText(finding.action)}
+                        </p>
                       )}
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p>Nenhum resultado nesta avaliação.</p>
+                <p>{tr("Nenhum resultado nesta avaliação.")}</p>
               )}
             </div>
           )}
@@ -275,15 +406,20 @@ export function IntelligencePanel({
         <section
           ref={riskRef}
           className="panel cc-risk"
-          aria-label="Avaliação de risco"
+          aria-label={tr("Avaliação de risco")}
         >
           <div className="cc-heading">
             <div>
-              <h2>Avaliação de risco</h2>
+              <h2>{tr("Avaliação de risco")}</h2>
               <p>
+                {tr("Pontos brutos:")}{" "}
+                {approved?.proposal.rawScore ?? assessment.rawScore}/
+                {riskCeiling}
+                {tr(". Normalizado = arredondar(pontos × 100 ÷")} {riskCeiling}
+                ).{" "}
                 {approved
-                  ? "Intervenção aprovada"
-                  : "Problema operacional em foco"}
+                  ? tr("Intervenção aprovada")
+                  : tr("Problema operacional em foco")}
               </p>
             </div>
             <Activity size={21} />
@@ -296,9 +432,9 @@ export function IntelligencePanel({
                 >
                   {label(assessment.severity)}
                 </span>
-                <h3>{assessment.task.title}</h3>
+                <h3>{operationalText(assessment.task.title)}</h3>
                 <p>
-                  {assessment.client?.client.name ?? "Cliente indisponível"}
+                  {assessment.client?.client.name ?? tr("Cliente indisponível")}
                 </p>
                 <div className="cc-problem-meta">
                   <span>
@@ -307,14 +443,14 @@ export function IntelligencePanel({
                   </span>
                   <span>
                     <Users size={14} />
-                    {assessment.task.owner || "Sem responsável"}
+                    {assessment.task.owner || tr("Sem responsável")}
                   </span>
                 </div>
               </div>
               <div className="cc-comparison">
                 <div>
                   <small>
-                    {approved ? "Antes da aprovação" : "Risco atual"}
+                    {approved ? tr("Antes da aprovação") : tr("Risco atual")}
                   </small>
                   <strong
                     className={
@@ -330,12 +466,18 @@ export function IntelligencePanel({
                     <ArrowRight size={19} />
                     <div>
                       <small>
-                        {approved ? "Após a aprovação" : "Projeção se aprovada"}
+                        {approved
+                          ? tr("Após a aprovação")
+                          : tr("Projeção se aprovada")}
                       </small>
                       <strong>
                         {after}
                         <span>/100</span>
                       </strong>
+                      <small>
+                        {approved?.rawScore ?? projected?.rawScore}/
+                        {riskCeiling} {tr("pontos brutos")}
+                      </small>
                     </div>
                   </>
                 )}
@@ -344,12 +486,16 @@ export function IntelligencePanel({
                 {approved
                   ? `${approved.ownerLoad} tarefas em aberto com o novo responsável no momento da aprovação.`
                   : after !== undefined
-                    ? "Projeção calculada com o responsável proposto, sem gravar a mudança."
-                    : "Evidências ponderadas dos dados atuais."}
+                    ? tr(
+                        "Projeção calculada com as atribuições preparadas, sem gravar a mudança.",
+                      )
+                    : tr("Evidências ponderadas dos dados atuais.")}
               </p>
               <div className="cc-evidence">
                 <h4>
-                  {approved ? "Evidências na aprovação" : "Fatores de risco"}
+                  {approved
+                    ? tr("Evidências na aprovação")
+                    : tr("Fatores de risco")}
                 </h4>
                 <ul>
                   {(approved?.proposal.evidence ?? assessment.evidence)
@@ -364,20 +510,51 @@ export function IntelligencePanel({
                   <small>
                     ORACLE-04 ·{" "}
                     {approved
-                      ? "Recomendação aprovada"
-                      : "Intervenção recomendada"}
+                      ? tr("Recomendação aprovada")
+                      : tr("Intervenção recomendada")}
                   </small>
                   <h4>
-                    {focused.from || "Sem responsável"} <ArrowRight size={15} />{" "}
-                    {focused.owner}
+                    {focused.from || tr("Sem responsável")}{" "}
+                    <ArrowRight size={15} /> {focused.owner}
                   </h4>
-                  <p>{focused.rationale}</p>
+                  <p>{operationalText(focused.rationale)}</p>
+                  <details>
+                    <summary>{tr("Plano e alternativas")}</summary>
+                    <ol>
+                      {focused.steps.map((step) => (
+                        <li key={operationalText(step)}>
+                          {operationalText(step)}
+                        </li>
+                      ))}
+                    </ol>
+                    {focused.alternatives.length > 0 ? (
+                      <ul>
+                        {focused.alternatives.map((item) => (
+                          <li key={item.owner}>
+                            {item.owner}: {item.projectedOpen}
+                            {tr("/8 com as reservas e")}
+                            {item.sameDay}
+                            {tr("com o mesmo prazo.")}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>
+                        {tr("Nenhuma alternativa com capacidade neste lote.")}
+                      </p>
+                    )}
+                    <p>
+                      {tr(
+                        "Aprovar altera a atribuição. Datas e pré-requisitos permanecem para tratamento humano.",
+                      )}
+                    </p>
+                  </details>
                   {!approved && !prepared && level === 2 && (
                     <button
                       className="button primary"
                       onClick={() => prepare(focused)}
                     >
-                      Revisar atribuição recomendada
+                      {tr("Revisar atribuição recomendada")}
                     </button>
                   )}
                 </div>
@@ -386,28 +563,29 @@ export function IntelligencePanel({
                 className="button cc-open"
                 onClick={() => openTask(assessment.task.id)}
               >
-                Abrir tarefa de origem <ArrowUpRight size={14} />
+                {tr("Abrir tarefa de origem")}
+                <ArrowUpRight size={14} />
               </button>
             </>
           ) : (
-            <p className="cc-empty">Nenhuma tarefa em aberto.</p>
+            <p className="cc-empty">{tr("Nenhuma tarefa em aberto.")}</p>
           )}
         </section>
       </div>
       {message && (
         <p role="status" className="approval-message">
-          {message}
+          {operationalText(message)}
         </p>
       )}
       {prepared && (
         <section
           ref={reviewRef}
           className="panel cc-approval"
-          aria-label="Intervenção preparada"
+          aria-label={tr("Intervenção preparada")}
         >
           <div className="cc-heading">
             <div>
-              <h2>Revisar atribuição</h2>
+              <h2>{tr("Revisar atribuição")}</h2>
               <p>
                 {prepared.title} · {prepared.client}
               </p>
@@ -416,25 +594,67 @@ export function IntelligencePanel({
           </div>
           <div className="cc-approval-body">
             <strong>
-              {prepared.from || "Sem responsável"} → {prepared.owner}
+              {prepared.from || tr("Sem responsável")} → {prepared.owner}
             </strong>
-            <p>{prepared.evidence}</p>
-            <p>{prepared.rationale}</p>
-            {stale && (
+            <p>{operationalText(prepared.evidence)}</p>
+            <p>{operationalText(prepared.rationale)}</p>
+            <p>
+              {pending.length === 1
+                ? tr("Uma atribuição preparada.")
+                : `${number(pending.length)} ${tr("atribuições preparadas.")}`}{" "}
+              {tr("A aprovação grava o conjunto de uma vez.")}
+            </p>
+            {pending.length > 1 && (
+              <ul>
+                {pending.map((item) => (
+                  <li key={item.taskId}>
+                    {operationalText(item.title)} → {item.owner}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {showRejection && (
+              <label>
+                {tr("Motivo da rejeição")}
+                <input
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </label>
+            )}
+            {(stale || staleQueue) && (
               <p className="signal-high">
-                As evidências mudaram. Prepare uma nova intervenção.
+                {tr("As evidências mudaram. Prepare uma nova intervenção.")}
               </p>
             )}
             <div className="toolbar">
               <button
                 className="button primary"
-                disabled={stale}
+                disabled={stale || staleQueue}
                 onClick={approve}
               >
-                <Check size={16} /> Aprovar atribuição
+                <Check size={16} />
+                {tr("Aprovar atribuição")}
               </button>
-              <button className="button" onClick={() => setPrepared(null)}>
-                Cancelar
+              <button
+                className="button"
+                onClick={() => {
+                  if (showRejection) reject();
+                  else setShowRejection(true);
+                }}
+              >
+                {showRejection
+                  ? tr("Confirmar rejeição")
+                  : tr("Rejeitar atribuição")}
+              </button>
+              <button
+                className="button"
+                onClick={() => {
+                  setPrepared(null);
+                  setPending([]);
+                }}
+              >
+                {tr("Cancelar")}
               </button>
             </div>
           </div>
@@ -444,7 +664,8 @@ export function IntelligencePanel({
         <section className="panel intervention-panel">
           <div className="panel-heading">
             <h2>
-              <ShieldCheck size={19} /> Fila de intervenções{" "}
+              <ShieldCheck size={19} />
+              {tr("Fila de intervenções")}{" "}
               <span className="badge">{shown.length}</span>
             </h2>
             <label>
@@ -457,11 +678,11 @@ export function IntelligencePanel({
                   setApproved(null);
                 }}
               />{" "}
-              Somente prazos próximos
+              {tr("Somente prazos próximos")}
             </label>
           </div>
           {shown.length ? (
-            shown.map((item) => (
+            shown.slice(0, queueLimit).map((item) => (
               <article className="intervention" key={item.taskId}>
                 <div>
                   <h3>
@@ -470,37 +691,41 @@ export function IntelligencePanel({
                       onClick={() => {
                         setTaskId(item.taskId);
                         setApproved(null);
-                        setPrepared(null);
+                        if (!pending.length) setPrepared(null);
                         setEngine("ORACLE-04");
                         riskRef.current?.scrollIntoView({ block: "nearest" });
                       }}
                     >
-                      {item.title}
+                      {operationalText(item.title)}
                     </button>
                   </h3>
-                  <p>{item.evidence}</p>
+                  <p>{operationalText(item.evidence)}</p>
                   <p>
-                    <b>ORACLE-04</b> · {item.rationale}
+                    <b>ORACLE-04</b> · {operationalText(item.rationale)}
                   </p>
                 </div>
                 <div className="intervention-actions">
                   <span
                     className={`signal ${item.score >= 75 ? "signal-critical" : item.score >= 50 ? "signal-high" : ""}`}
                   >
-                    Risco {item.score}/100
+                    {tr("Risco")}
+                    {item.score}/100
                   </span>
                   <button
                     className="button"
                     onClick={() => openTask(item.taskId)}
                   >
-                    Abrir tarefa <ArrowUpRight size={14} />
+                    {tr("Abrir tarefa")}
+                    <ArrowUpRight size={14} />
                   </button>
                   {level === 2 && (
                     <button
                       className="button primary"
                       onClick={() => prepare(item)}
                     >
-                      Preparar atribuição
+                      {pending.some((p) => p.taskId === item.taskId)
+                        ? tr("Revisar atribuição")
+                        : tr("Preparar atribuição")}
                     </button>
                   )}
                 </div>
@@ -508,8 +733,16 @@ export function IntelligencePanel({
             ))
           ) : (
             <p className="cc-empty">
-              Nenhuma atribuição elegível para este filtro.
+              {tr("Nenhuma atribuição elegível para este filtro.")}
             </p>
+          )}
+          {shown.length > queueLimit && (
+            <button
+              className="button"
+              onClick={() => setQueueLimit(queueLimit + 6)}
+            >
+              {tr("Mostrar mais intervenções")}
+            </button>
           )}
         </section>
       )}

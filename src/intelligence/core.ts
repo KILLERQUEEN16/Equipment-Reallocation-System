@@ -1,3 +1,4 @@
+import { riskSeverity } from "./scoring";
 import { dateLabel, daysLabel, label, number } from "../locale";
 import { capacity, date, taskAudit, type Data } from "../model";
 import {
@@ -8,6 +9,8 @@ import {
   nexus,
   sentinel,
   validateBackup,
+  validateAssignments,
+  type Candidate,
   type Finding,
 } from "./engines";
 
@@ -33,10 +36,25 @@ export interface Intervention {
   from: string;
   owner: string;
   score: number;
+  rawScore: number;
+  candidate: Candidate;
+  alternatives: Candidate[];
+  steps: string[];
   remaining: number;
   evidence: string;
   rationale: string;
   signature: string;
+  caseSignature: string;
+}
+
+function caseSignature(item: ReturnType<typeof sentinel>[number]) {
+  return JSON.stringify([
+    item.task,
+    item.client?.health,
+    item.path,
+    item.rawScore,
+    item.remaining,
+  ]);
 }
 
 export function oracle(ranked: ReturnType<typeof nexus>): Intervention[] {
@@ -50,14 +68,19 @@ export function oracle(ranked: ReturnType<typeof nexus>): Intervention[] {
     )
       return [];
     const evidence = `${r.client.client.name} · saúde ${r.client.health}/100 · ${daysLabel(r.remaining)} · ${r.evidence}`;
-    const rationale = `Atribua a ${r.candidate.owner}, com ${r.candidate.open}/${capacity} tarefas em aberto e ${r.candidate.sameDay} com o mesmo prazo. ${
-      r.blockers.length
-        ? `Resolva ${[...r.blockers]
-            .reverse()
-            .map((t) => t.title)
-            .join(" → ")} antes de concluir a tarefa.`
-        : "Confirme o andamento com o responsável pelo cliente."
-    }`;
+    const rationale = `Atribua a ${r.candidate.owner}: ${r.candidate.open} em aberto + ${r.candidate.reserved} reservadas → ${r.candidate.projectedOpen}/${capacity} após esta atribuição. ${r.candidate.sameDay} com o mesmo prazo e ${r.candidate.completedSameKind} entregas registradas deste tipo.`;
+    const steps = [
+      `Aprovar o responsável ${r.candidate.owner} para ${r.task.title}.`,
+      ...[...r.blockers]
+        .reverse()
+        .map(
+          (t) =>
+            `Resolver “${t.title}” · prazo ${dateLabel(t.due)} · ${t.owner || "sem responsável"}.`,
+        ),
+      r.delayLowerBound > 0
+        ? `Replanejar o prazo: o último pré-requisito conhecido vence em ${dateLabel(r.prerequisiteDue)}, ${r.delayLowerBound} dia(s) após a entrega.`
+        : `Revalidar a entrega para ${r.client.client.name} com base no prazo de ${dateLabel(r.task.due)}.`,
+    ];
     return [
       {
         taskId: r.task.id,
@@ -66,15 +89,21 @@ export function oracle(ranked: ReturnType<typeof nexus>): Intervention[] {
         from: r.task.owner,
         owner: r.candidate.owner,
         score: r.score,
+        rawScore: r.rawScore,
+        candidate: r.candidate,
+        alternatives: r.alternatives,
+        steps,
         remaining: r.remaining,
         evidence,
         rationale,
+        caseSignature: caseSignature(r),
         signature: JSON.stringify([
           r.task,
           r.client,
           r.path,
           r.candidate,
-          r.score,
+          r.rawScore,
+          r.alternatives,
           r.remaining,
         ]),
       },
@@ -101,6 +130,8 @@ export function evaluate(data: Data, today = date()) {
       .filter((d) => d.remaining <= 7 || d.conflict || d.sameDay >= 3)
       .map((d) => ({
         subject: d.task.title,
+        recordId: d.task.id,
+        recordKind: "task",
         severity: d.remaining < 0 || d.conflict ? "High" : "Watch",
         evidence: `${daysLabel(d.remaining)} · prazo ${dateLabel(d.task.due)}${
           d.path.length
@@ -128,8 +159,10 @@ export function evaluate(data: Data, today = date()) {
       .sort((a, b) => a.health - b.health)
       .map((c) => ({
         subject: c.client.name,
+        recordId: c.client.id,
+        recordKind: "client",
         severity: c.health <= 60 ? "High" : "Watch",
-        evidence: `${number(c.health)}/100 de saúde · ${c.delayed} tarefas de implantação vencidas · renovação: ${daysLabel(c.renewal)} · ${c.renewalRisk} pontos de risco de renovação · ${label(c.client.risk)} risco registrado`,
+        evidence: `${number(c.health)}/100 de saúde · ${c.delayed} tarefas de implantação vencidas · ${c.unresolved} incidentes em aberto · ${c.completed} entregas concluídas · renovação: ${daysLabel(c.renewal)} · ${c.renewalRisk} pontos de risco de renovação · ${label(c.client.risk)} risco registrado`,
         action: c.delayed
           ? "Revise as tarefas de implantação vencidas com o responsável pelo cliente."
           : c.renewalRisk
@@ -146,8 +179,10 @@ export function evaluate(data: Data, today = date()) {
       .sort((a, b) => b.score - a.score)
       .map((r) => ({
         subject: r.task.title,
+        recordId: r.task.id,
+        recordKind: "task",
         severity: r.severity,
-        evidence: `${r.score}/100 · ${r.evidence}`,
+        evidence: `${r.rawScore} pontos brutos → ${r.score}/100 · ${r.evidence}`,
         action: r.problem
           ? "Corrija as dependências antes de prosseguir."
           : r.blockers.length
@@ -155,7 +190,15 @@ export function evaluate(data: Data, today = date()) {
             : "Confirme o responsável e combine um plano de recuperação.",
       })),
   );
-  const ranked = nexus(data, risks);
+  const rejections = new Map(
+    data.rejectedDecisions?.map((item) => [item.taskId, item.signature]),
+  );
+  const excluded = new Set(
+    risks
+      .filter((item) => rejections.get(item.task.id) === caseSignature(item))
+      .map((item) => item.task.id),
+  );
+  const ranked = nexus(data, risks, excluded);
   dispatch(
     "NEXUS-02",
     "Capacidade e prioridades",
@@ -163,10 +206,12 @@ export function evaluate(data: Data, today = date()) {
       .filter((r) => r.needsOwner || r.blockers.length)
       .map((r) => ({
         subject: r.task.title,
+        recordId: r.task.id,
+        recordKind: "task",
         severity: r.severity,
         evidence: r.candidate
           ? `${r.candidate.owner} tem ${r.candidate.open}/${capacity} tarefas em aberto e ${r.candidate.sameDay} com o mesmo prazo · risco da tarefa ${r.score}/100`
-          : `${r.ownerLoad} tarefas do responsável · ${r.blockers.length} pré-requisitos pendentes · risco da tarefa ${r.score}/100`,
+          : `${r.ownerLoad} tarefas do responsável · ${r.blockers.length} ${r.blockers.length === 1 ? "pré-requisito pendente" : "pré-requisitos pendentes"} · risco da tarefa ${r.score}/100`,
         action: r.candidate
           ? `Revise a atribuição para ${r.candidate.owner}.`
           : r.needsOwner
@@ -210,7 +255,9 @@ export function evaluate(data: Data, today = date()) {
     "Intervenções e resumo coordenado",
     proposals.map((p) => ({
       subject: p.title,
-      severity: p.score >= 75 ? "Critical" : p.score >= 50 ? "High" : "Watch",
+      recordId: p.taskId,
+      recordKind: "task",
+      severity: riskSeverity(p.score),
       evidence: p.evidence,
       action: p.rationale,
     })),
@@ -228,25 +275,86 @@ export function evaluate(data: Data, today = date()) {
   return { events, proposals, ranked, today };
 }
 
+export function approveInterventions(
+  data: Data,
+  proposed: readonly Intervention[],
+  level: Level,
+  today = date(),
+): Data {
+  if (level !== 2) throw Error("A aprovação exige o nível 2.");
+  if (!proposed.length) throw Error("Selecione uma intervenção.");
+  const current = evaluate(data, today).proposals;
+  const verified = proposed.map((proposal) => {
+    const match = current.find(
+      (item) =>
+        item.taskId === proposal.taskId &&
+        item.signature === proposal.signature,
+    );
+    if (!match)
+      throw Error("As evidências mudaram. Prepare uma nova intervenção.");
+    return match;
+  });
+  validateAssignments(data, verified);
+  const assignments = new Map(
+    verified.map((item) => [item.taskId, item.owner]),
+  );
+  const next = {
+    ...data,
+    tasks: data.tasks.map((task) =>
+      assignments.has(task.id)
+        ? { ...task, owner: assignments.get(task.id)! }
+        : task,
+    ),
+  };
+  const observed = evaluate(next, today).ranked;
+  return {
+    ...next,
+    activity: [
+      ...verified.map((item) => {
+        const before = data.tasks.find((task) => task.id === item.taskId)!;
+        const after = next.tasks.find((task) => task.id === item.taskId)!;
+        const risk = observed.find((task) => task.task.id === item.taskId);
+        return `AEGIS-05 | Aprovação registrada | ${taskAudit(before, after, data.clients)} | Risco observado: ${item.score}/100 → ${risk?.score ?? "indisponível"}/100 | Evidências: ${item.evidence} | Recomendação: ${item.rationale}`;
+      }),
+      ...data.activity,
+    ],
+  };
+}
+
 export function approveIntervention(
   data: Data,
   proposal: Intervention,
   level: Level,
   today = date(),
 ): Data {
-  if (level !== 2) throw new Error("A aprovação exige o nível 2.");
+  return approveInterventions(data, [proposal], level, today);
+}
+
+export function rejectIntervention(
+  data: Data,
+  proposal: Intervention,
+  level: Level,
+  reason: string,
+  today = date(),
+): Data {
+  if (level !== 2 || !reason.trim())
+    throw Error("Informe o motivo da rejeição no nível 2.");
   const current = evaluate(data, today).proposals.find(
-    (item) => item.taskId === proposal.taskId,
+    (item) =>
+      item.taskId === proposal.taskId && item.signature === proposal.signature,
   );
-  if (!current || current.signature !== proposal.signature)
-    throw new Error("As evidências mudaram. Prepare uma nova intervenção.");
-  const before = data.tasks.find((task) => task.id === current.taskId)!;
-  const after = { ...before, owner: current.owner };
+  if (!current)
+    throw Error("As evidências mudaram. Prepare uma nova intervenção.");
   return {
     ...data,
-    tasks: data.tasks.map((task) => (task.id === after.id ? after : task)),
+    rejectedDecisions: [
+      ...(data.rejectedDecisions ?? []).filter(
+        (item) => item.taskId !== current.taskId,
+      ),
+      { taskId: current.taskId, signature: current.caseSignature },
+    ],
     activity: [
-      `AEGIS-05 | Aprovação registrada | ${taskAudit(before, after, data.clients)} | Evidências: ${current.evidence} | Recomendação: ${current.rationale}`,
+      `${new Date().toISOString()} | ORACLE-04 | Intervenção rejeitada | ${current.title} · ${current.client} | Motivo: ${reason.trim()}`,
       ...data.activity,
     ],
   };

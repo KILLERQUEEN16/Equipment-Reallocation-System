@@ -1,6 +1,9 @@
 # Lazarus Operations · UL-001
 
-**Awakening 0.2.0** é a versão atual, com interface em português brasileiro. Veja a [arquitetura, os limites e o funcionamento dos sete núcleos](ARCHITECTURE-AWAKENING.md), os [resultados dos testes](TEST_RESULTS.md) e o [procedimento de publicação](WEB-DEPLOYMENT.md). A referência `fallback/genesis-0.1.0` preserva a versão anterior.
+A [intervenção de engenharia do Awakening 0.2.1](INTERVENCAO-ENGENHARIA.md) documenta a auditoria dos sete núcleos, a escala de risco e o fluxo de incidentes e aprovações. Para voltar ao código do deploy anterior, use `fallback/pre-intervention-25db5c1`.
+
+
+**Awakening 0.2.1** é a versão atual, com interface em português brasileiro. Veja a [arquitetura, os limites e o funcionamento dos sete núcleos](ARCHITECTURE-AWAKENING.md), os [resultados dos testes](TEST_RESULTS.md) e o [procedimento de publicação](WEB-DEPLOYMENT.md). A referência `fallback/genesis-0.1.0` preserva a versão anterior.
 
 
 

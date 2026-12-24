@@ -1,3 +1,4 @@
+import { t as tr } from "./locale";
 import {
   Activity,
   CheckSquare,
@@ -60,11 +61,11 @@ export function Navigation({
           L
         </span>
         <span>
-          LAZARUS<small>UL-001 · OPERAÇÕES</small>
+          LAZARUS<small>{tr("UL-001 · OPERAÇÕES")}</small>
         </span>
       </a>
-      <div className="nav-label">OPERAÇÃO</div>
-      <nav aria-label="Navegação principal">
+      <div className="nav-label">{tr("OPERAÇÃO")}</div>
+      <nav aria-label={tr("Navegação principal")}>
         {operations.map(([id, Icon]) => (
           <button
             key={id}
@@ -74,7 +75,7 @@ export function Navigation({
             onClick={() => navigate(id)}
           >
             <Icon size={18} />
-            {pageNames[id]}
+            {tr(pageNames[id])}
             {id === "Sentinel" && alertCount > 0 && (
               <span className="count" aria-hidden="true">
                 {alertCount}
@@ -84,7 +85,7 @@ export function Navigation({
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <nav aria-label="Configuração">
+        <nav aria-label={tr("Configuração")}>
           {(
             [
               ["Settings", Download],
@@ -99,14 +100,14 @@ export function Navigation({
               onClick={() => navigate(id)}
             >
               <Icon size={17} />
-              {pageNames[id]}
+              {tr(pageNames[id])}
             </button>
           ))}
         </nav>
         <div className="release-note">
           <b>Awakening</b>
-          <span>0.2.0</span>
-          <small>Dados salvos neste navegador</small>
+          <span>0.2.1</span>
+          <small>{tr("Dados salvos neste navegador")}</small>
         </div>
       </div>
     </aside>

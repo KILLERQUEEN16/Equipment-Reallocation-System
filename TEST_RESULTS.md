@@ -64,3 +64,10 @@ All 12 unit tests, 4 production-browser regressions, TypeScript and the producti
 - 20 testes unitários e 5 testes de produção com Playwright passaram, além de TypeScript e build.
 - As novas verificações cobrem os limites do filtro de prazo, os indicadores com o mesmo conjunto de tarefas, o resumo em modo de observação, a renovação concluída no ciclo correto e os contratos entre CHRONOS, SENTINEL, NEXUS e AEGIS.
 - No Chromium com perfil Pixel 7, o indicador de vencimento abriu o filtro correto. Uma recomendação foi aprovada e permaneceu no histórico após recarregar. O painel coube na largura móvel. O teste de teclado verificou foco contido no formulário e devolvido ao botão de origem após Escape.
+
+## Intervenção crítica · Awakening 0.2.1
+
+- 23 testes unitários, 7 testes Playwright, TypeScript e build de produção passaram.
+- Evidência do caso inicial: 1 incidente, 3 sinais, 119 pontos brutos e 85/100 normalizado.
+- Testes verificaram reserva cumulativa, capacidade final de lote, rejeição persistida, revalidação de propostas, dependências e distinção entre risco observado e previsto.
+- O modo de revisão no Chromium com perfil Pixel 7 confirmou o comando manual, o incidente único para a tarefa inicial e a largura móvel. A aprovação, a troca de idioma e a persistência após recarregar foram testadas em navegador automatizado.

@@ -6,6 +6,7 @@ test("guided workflow, persistence, portability, and mobile", async ({
   await expect(
     page.getByRole("heading", { name: "Painel de operações" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Dados e configurações", exact:true }).click();
   await page.getByRole("button", { name: "Iniciar demonstração" }).click();
   await page.getByRole("button", { name: "Abrir tarefa", exact: true }).click();
   const dialog = page.getByRole("dialog");

@@ -1,3 +1,6 @@
+import { operationalText } from "./locale";
+import { setLanguage, type Language } from "./locale";
+import { t as tr } from "./locale";
 import { Dashboard } from "./Dashboard";
 import { useDialogFocus } from "./useDialogFocus";
 import {
@@ -58,24 +61,39 @@ import {
 } from "./model";
 import "./style.css";
 const fields: Record<string, string> = {
-  name: "Nome",
-  owner: "Responsável",
-  stage: "Etapa",
-  milestone: "Marco",
-  renewal: "Data de renovação",
-  risk: "Risco",
-  notes: "Observações",
-  title: "Título",
-  client: "Cliente vinculado",
-  due: "Prazo",
-  priority: "Prioridade",
-  status: "Situação",
-  dependency: "Pré-requisito",
-  classification: "Classificação",
-  kind: "Tipo de tarefa",
-  resolution: "Resolução",
+  name: tr("Nome"),
+  owner: tr("Responsável"),
+  stage: tr("Etapa"),
+  milestone: tr("Marco"),
+  renewal: tr("Data de renovação"),
+  risk: tr("Risco"),
+  notes: tr("Observações"),
+  title: tr("Título"),
+  client: tr("Cliente vinculado"),
+  due: tr("Prazo"),
+  priority: tr("Prioridade"),
+  status: tr("Situação"),
+  dependency: tr("Pré-requisito"),
+  classification: tr("Classificação"),
+  kind: tr("Tipo de tarefa"),
+  resolution: tr("Resolução"),
 };
 function App() {
+  const [language, setUiLanguage] = useState<Language>(() => {
+    try {
+      return localStorage.getItem("lazarus-language") === "en" ? "en" : "pt-BR";
+    } catch {
+      return "pt-BR";
+    }
+  });
+  setLanguage(language);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    try {
+      localStorage.setItem("lazarus-language", language);
+    } catch {}
+  }, [language]);
+
   const [loaded] = useState(() =>
     loadWorkspace({ getItem: (key) => window.localStorage.getItem(key) }),
   );
@@ -118,7 +136,22 @@ function App() {
       window.removeEventListener("focus", refresh);
     };
   }, []);
-  const report = useMemo(() => evaluate(d, operatingDate), [d, operatingDate]);
+  const [manualRuns, setManualRuns] = useState(0);
+  const run = useMemo(
+    () => ({
+      at: new Date().toISOString(),
+      report: evaluate(d, operatingDate),
+      manual: manualRuns,
+    }),
+    [d, operatingDate, manualRuns, language],
+  );
+  const report = run.report;
+  const [runs, setRuns] = useState<(typeof run)[]>([]);
+  useEffect(() => {
+    setRuns((current) =>
+      current[0] === run ? current : [run, ...current].slice(0, 12),
+    );
+  }, [run]);
   const executive = useMemo(
     () => operationalBriefing(d, report, level),
     [d, report, level],
@@ -141,7 +174,7 @@ function App() {
       setNotice(
         error instanceof Error && error.name !== "QuotaExceededError"
           ? error.message
-          : "Armazenamento indisponível. Exporte uma cópia dos dados.",
+          : tr("Armazenamento indisponível. Exporte uma cópia dos dados."),
       );
       return false;
     }
@@ -203,13 +236,13 @@ function App() {
           : saveClient(d, edit.value as Client);
       if (save(next)) {
         setEdit(null);
-        setNotice("Alterações salvas.");
+        setNotice(tr("Alterações salvas."));
       }
     } catch (error) {
       setNotice(
         error instanceof Error
           ? error.message
-          : "Não foi possível salvar as alterações.",
+          : tr("Não foi possível salvar as alterações."),
       );
     }
   }
@@ -245,21 +278,36 @@ function App() {
       />
       <div className="main">
         <header>
+          <label className="locale-control">
+            {tr("Idioma")}
+            <select
+              aria-label={tr("Idioma")}
+              value={language}
+              onChange={(event) =>
+                setUiLanguage(event.target.value as Language)
+              }
+            >
+              <option value="pt-BR">PT-BR</option>
+              <option value="en">English</option>
+            </select>
+          </label>
           <div className="breadcrumb">
             <button
               className="mobile-menu"
-              aria-label="Abrir menu"
+              aria-label={tr("Abrir menu")}
               aria-expanded={mobile}
               aria-controls="workspace-navigation"
               onClick={() => setMobile(!mobile)}
             >
               <Menu size={20} />
             </button>
-            Operação <ChevronRight size={13} />
-            <strong>{pageNames[page]}</strong>
+            {tr("Operação")}
+            <ChevronRight size={13} />
+            <strong>{tr(pageNames[page])}</strong>
           </div>
           <span className="demo-pill">
-            <span className="dot" /> DADOS DE DEMONSTRAÇÃO
+            <span className="dot" />
+            {tr("DADOS DE DEMONSTRAÇÃO")}
           </span>
         </header>
         <main>
@@ -271,47 +319,55 @@ function App() {
               </div>
               <h1>
                 {page === "Core"
-                  ? "Painel de operações"
+                  ? tr("Painel de operações")
                   : page === "Intelligence"
-                    ? "Inteligência operacional"
+                    ? tr("Inteligência operacional")
                     : page === "Atlas"
-                      ? "Carteira de clientes"
+                      ? tr("Carteira de clientes")
                       : page === "Nexus"
-                        ? "Tarefas operacionais"
+                        ? tr("Tarefas operacionais")
                         : page === "Sentinel"
-                          ? "Riscos operacionais"
+                          ? tr("Riscos operacionais")
                           : page === "Oracle"
-                            ? "Resumo diário da operação"
+                            ? tr("Resumo diário da operação")
                             : page === "History"
-                              ? "Histórico de decisões"
+                              ? tr("Histórico de decisões")
                               : page === "About"
-                                ? "Sobre o Lazarus UL-001"
-                                : "Dados e configurações"}
+                                ? tr("Sobre o Lazarus UL-001")
+                                : tr("Dados e configurações")}
               </h1>
               <p>
                 {page === "Core"
-                  ? "Acompanhe tarefas, prazos e pontos de atenção."
+                  ? tr("Acompanhe tarefas, prazos e pontos de atenção.")
                   : page === "Intelligence"
-                    ? "Revise os indicadores dos núcleos e as propostas de intervenção."
+                    ? tr(
+                        "Revise os indicadores dos núcleos e as propostas de intervenção.",
+                      )
                     : page === "Atlas"
-                      ? "Acompanhe implantação, marcos e renovações."
+                      ? tr("Acompanhe implantação, marcos e renovações.")
                       : page === "Nexus"
-                        ? "Organize responsáveis, prazos e dependências."
+                        ? tr("Organize responsáveis, prazos e dependências.")
                         : page === "Sentinel"
-                          ? "Alertas calculados com os dados da operação."
+                          ? tr("Alertas calculados com os dados da operação.")
                           : page === "Oracle"
-                            ? "Prioridades, prazos e acompanhamento de clientes."
+                            ? tr(
+                                "Prioridades, prazos e acompanhamento de clientes.",
+                              )
                             : page === "History"
-                              ? "Consulte responsáveis, decisões e resultados."
+                              ? tr(
+                                  "Consulte responsáveis, decisões e resultados.",
+                                )
                               : page === "About"
-                                ? "A origem e os princípios do sistema."
-                                : "Exporte, restaure ou redefina os dados desta operação."}
+                                ? tr("A origem e os princípios do sistema.")
+                                : tr(
+                                    "Exporte, restaure ou redefina os dados desta operação.",
+                                  )}
               </p>
             </div>
             {page === "Core" ? (
               <button className="button" onClick={() => navigate("Oracle")}>
                 <Sparkles size={16} />
-                Resumo diário
+                {tr("Resumo diário")}
                 <ArrowUpRight size={16} />
               </button>
             ) : page === "Atlas" || page === "Nexus" ? (
@@ -353,66 +409,60 @@ function App() {
                 }
               >
                 <Plus size={16} />
-                {page === "Atlas" ? "Novo cliente" : "Nova tarefa"}
+                {page === "Atlas" ? tr("Novo cliente") : tr("Nova tarefa")}
               </button>
             ) : null}
           </div>
-          {demo && block && (page === "Core" || guide) && (
-            <section className="guide-banner">
-              <div className="guide-icon">
-                <Command size={20} />
-              </div>
-              <div>
-                <strong>Demonstração guiada</strong>
-                <p>
-                  Resolva uma tarefa de implantação vencida, do diagnóstico ao
-                  registro da conclusão.
-                </p>
-              </div>
-              <button onClick={() => setGuide(!guide)} className="button">
-                {guide ? "Ocultar guia" : "Iniciar demonstração"}
-                <ArrowUpRight size={16} />
-              </button>
-            </section>
+          {demo && block && (page === "Settings" || guide) && (
+            <button
+              onClick={() => setGuide(!guide)}
+              className="button demo-toggle"
+            >
+              {guide ? tr("Ocultar guia") : tr("Iniciar demonstração")}
+            </button>
           )}
           {guide && (
-            <section className="panel guide">
-              <h3>Fluxo guiado · Skybound Trampoline Park</h3>
+            <details className="panel guide" open>
+              <summary>{tr("Modo demonstração")}</summary>
+              <h3>{tr("Fluxo guiado · Skybound Trampoline Park")}</h3>
               <ol>
                 <li className={demo?.due && demo.due < date() ? "done" : ""}>
-                  Identifique a tarefa de implantação vencida.{" "}
+                  {tr("Identifique a tarefa de implantação vencida.")}{" "}
                   <button onClick={() => jump("task", "t0")}>
-                    Abrir tarefa
+                    {tr("Abrir tarefa")}
                   </button>
                 </li>
                 <li>
-                  Confira a causa e a ação recomendada.{" "}
+                  {tr("Confira a causa e a ação recomendada.")}{" "}
                   <button onClick={() => navigate("Sentinel")}>
-                    Ver riscos
+                    {tr("Ver riscos")}
                   </button>
                 </li>
                 <li className={demo?.owner ? "done" : ""}>
-                  Defina um responsável e salve.
+                  {tr("Defina um responsável e salve.")}
                 </li>
                 <li className={block?.status === "Completed" ? "done" : ""}>
-                  Conclua “Aprovar materiais da marca”.{" "}
+                  {tr("Conclua “Aprovar materiais da marca”.")}{" "}
                   <button onClick={() => jump("task", "t1")}>
-                    Abrir pré-requisito
+                    {tr("Abrir pré-requisito")}
                   </button>
                 </li>
                 <li className={demo?.status === "Completed" ? "done" : ""}>
-                  Conclua a tarefa e registre a resolução.{" "}
+                  {tr("Conclua a tarefa e registre a resolução.")}{" "}
                   <button onClick={() => jump("task", "t0")}>
-                    Voltar à tarefa
+                    {tr("Voltar à tarefa")}
                   </button>
                 </li>
                 <li>
-                  Acompanhe o progresso: <b>{progress(d, "c0")}%</b> · tarefas
-                  em aberto: <b>{m.open}</b> · vencidas: <b>{m.overdue}</b>.{" "}
-                  <button onClick={() => navigate("Core")}>Ver painel</button>
+                  {tr("Acompanhe o progresso:")} <b>{progress(d, "c0")}%</b>{" "}
+                  {tr("· tarefas em aberto:")} <b>{m.open}</b>{" "}
+                  {tr("· vencidas:")} <b>{m.overdue}</b>.{" "}
+                  <button onClick={() => navigate("Core")}>
+                    {tr("Ver painel")}
+                  </button>
                 </li>
               </ol>
-            </section>
+            </details>
           )}
           {page === "Core" && (
             <Dashboard
@@ -431,16 +481,18 @@ function App() {
                 <label className="search">
                   <Search size={17} />
                   <input
-                    aria-label="Buscar registros"
+                    aria-label={tr("Buscar registros")}
                     placeholder={
-                      page === "Atlas" ? "Buscar clientes…" : "Buscar tarefas…"
+                      page === "Atlas"
+                        ? tr("Buscar clientes…")
+                        : tr("Buscar tarefas…")
                     }
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                   />
                 </label>
                 <select
-                  aria-label="Filtrar registros"
+                  aria-label={tr("Filtrar registros")}
                   value={filter}
                   onChange={(e) => {
                     setFilter(e.target.value);
@@ -463,7 +515,7 @@ function App() {
                 {page === "Nexus" && (
                   <>
                     <select
-                      aria-label="Filtrar por tipo"
+                      aria-label={tr("Filtrar por tipo")}
                       value={workType}
                       onChange={(e) => {
                         setWorkType(e.target.value);
@@ -477,15 +529,15 @@ function App() {
                       ))}
                     </select>
                     <select
-                      aria-label="Filtrar por responsável"
+                      aria-label={tr("Filtrar por responsável")}
                       value={ownerFilter}
                       onChange={(e) => {
                         setOwnerFilter(e.target.value);
                         setLimit(24);
                       }}
                     >
-                      <option value="All">Todos os responsáveis</option>
-                      <option value="">Sem responsável</option>
+                      <option value="All">{tr("Todos os responsáveis")}</option>
+                      <option value="">{tr("Sem responsável")}</option>
                       {owners.map((o) => (
                         <option key={o}>{o}</option>
                       ))}
@@ -494,7 +546,7 @@ function App() {
                 )}
                 {page === "Nexus" && (
                   <button className="button" onClick={() => setKanban(!kanban)}>
-                    {kanban ? "Exibir lista" : "Exibir quadro"}
+                    {kanban ? tr("Exibir lista") : tr("Exibir quadro")}
                   </button>
                 )}
                 <button
@@ -508,7 +560,7 @@ function App() {
                   }
                 >
                   <Download size={15} />
-                  Exportar CSV
+                  {tr("Exportar CSV")}
                 </button>
               </div>
               {page === "Atlas" ? (
@@ -528,28 +580,30 @@ function App() {
                       <h2>{c.name}</h2>
                       <p>{c.owner}</p>
                       <div className="client-progress">
-                        <span>Progresso da implantação</span>
+                        <span>{tr("Progresso da implantação")}</span>
                         <b>{progress(d, c.id)}%</b>
                       </div>
                       <div className="bar">
                         <i style={{ width: progress(d, c.id) + "%" }} />
                       </div>
                       <dl>
-                        <dt>Próximo marco</dt>
-                        <dd>{c.milestone || "Não definido"}</dd>
-                        <dt>Renovação</dt>
+                        <dt>{tr("Próximo marco")}</dt>
+                        <dd>{c.milestone || tr("Não definido")}</dd>
+                        <dt>{tr("Renovação")}</dt>
                         <dd>
                           {dateLabel(c.renewal)}{" "}
                           <span
                             className={c.risk === "High" ? "amber" : "green"}
                           >
                             {" "}
-                            · Risco {pt(c.risk).toLocaleLowerCase("pt-BR")}
+                            {tr("· Risco")}
+                            {pt(c.risk).toLocaleLowerCase("pt-BR")}
                           </span>
                         </dd>
                       </dl>
                       <small>
-                        Registro fictício <ArrowUpRight size={13} />
+                        {tr("Registro fictício")}
+                        <ArrowUpRight size={13} />
                       </small>
                     </button>
                   ))}
@@ -577,15 +631,17 @@ function App() {
                                 "badge priority-" + t.priority.toLowerCase()
                               }
                             >
-                              Prioridade{" "}
-                              {pt(t.priority).toLocaleLowerCase("pt-BR")}
+                              {tr("Prioridade")}{" "}
+                              {pt(t.priority)
+                                .toLocaleLowerCase("pt-BR")
+                                .replace(/o$/, "a")}
                             </span>
                             <h3>{t.title}</h3>
                             <p>
                               {d.clients.find((c) => c.id === t.client)?.name}
                             </p>
                             <small>
-                              {t.owner || "Sem responsável"} ·{" "}
+                              {t.owner || tr("Sem responsável")} ·{" "}
                               {dateLabel(t.due)}
                             </small>
                           </button>
@@ -598,12 +654,12 @@ function App() {
                   <table>
                     <thead>
                       <tr>
-                        <th>TAREFA / CLIENTE</th>
-                        <th>RESPONSÁVEL</th>
-                        <th>PRAZO</th>
-                        <th>PRIORIDADE</th>
-                        <th>SITUAÇÃO</th>
-                        <th>TIPO</th>
+                        <th>{tr("TAREFA / CLIENTE")}</th>
+                        <th>{tr("RESPONSÁVEL")}</th>
+                        <th>{tr("PRAZO")}</th>
+                        <th>{tr("PRIORIDADE")}</th>
+                        <th>{tr("SITUAÇÃO")}</th>
+                        <th>{tr("TIPO")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -621,7 +677,7 @@ function App() {
                             </small>
                             {t.dependency && (
                               <small className="dependency-label">
-                                Depende de:{" "}
+                                {tr("Depende de:")}{" "}
                                 {
                                   d.tasks.find((x) => x.id === t.dependency)
                                     ?.title
@@ -642,7 +698,7 @@ function App() {
                                   : "owner-label unassigned"
                               }
                             >
-                              {t.owner || "Sem responsável"}
+                              {t.owner || tr("Sem responsável")}
                             </span>
                           </td>
                           <td
@@ -685,23 +741,25 @@ function App() {
               )}
               <div className="toolbar pagination">
                 <span>
-                  Exibindo{" "}
+                  {tr("Exibindo")}{" "}
                   {Math.min(limit, (page === "Atlas" ? clients : tasks).length)}{" "}
-                  de {(page === "Atlas" ? clients : tasks).length} registros
-                  encontrados
+                  de {(page === "Atlas" ? clients : tasks).length}
+                  {tr("registros encontrados")}
                 </span>
                 {(page === "Atlas" ? clients : tasks).length > limit && (
                   <button
                     className="button"
                     onClick={() => setLimit(limit + 24)}
                   >
-                    Mostrar mais 24
+                    {tr("Mostrar mais 24")}
                   </button>
                 )}
               </div>
               {(page === "Atlas" ? clients : tasks).length === 0 && (
                 <p className="empty">
-                  Nenhum registro encontrado. Ajuste a busca ou o filtro.
+                  {tr(
+                    "Nenhum registro encontrado. Ajuste a busca ou o filtro.",
+                  )}
                 </p>
               )}
             </>
@@ -710,6 +768,9 @@ function App() {
             <IntelligencePanel
               data={d}
               report={report}
+              executedAt={run.at}
+              runHistory={runs}
+              execute={() => setManualRuns((count) => count + 1)}
               level={level}
               setLevel={setLevel}
               commit={commitIntervention}
@@ -719,8 +780,8 @@ function App() {
           {page === "Sentinel" && (
             <>
               <div className="rule-note">
-                <ShieldAlert size={18} /> {alerts.length} alertas ativos
-                calculados com os dados atuais.
+                <ShieldAlert size={18} /> {alerts.length}
+                {tr("alertas ativos calculados com os dados atuais.")}
               </div>
               <div className="risk-grid">
                 {alerts.slice(0, limit).map((a) => (
@@ -736,21 +797,36 @@ function App() {
                           "badge " + (a.severity === "High" ? "blocked" : "")
                         }
                       >
-                        Prioridade {pt(a.severity).toLocaleLowerCase("pt-BR")}
+                        {a.severity === "High"
+                          ? tr("Prioridade alta")
+                          : tr("Prioridade média")}
                       </span>
                       <ShieldAlert size={19} />
                     </div>
-                    <h2>{a.title}</h2>
-                    <p>{a.cause}</p>
+                    <h2>{operationalText(a.title)}</h2>
+                    <p>{operationalText(a.cause)}</p>
+                    {a.reasons.length > 1 && (
+                      <small>{a.reasons.join(" · ")}</small>
+                    )}
+                    {a.score !== undefined && (
+                      <small>
+                        {a.rawScore}
+                        {tr("pontos brutos ·")}
+                        {a.score}
+                        {tr("/100 normalizado")}
+                      </small>
+                    )}
                     <div className="recommendation">
-                      <small>AÇÃO RECOMENDADA</small>
-                      <p>{a.action}</p>
+                      <small>{tr("AÇÃO RECOMENDADA")}</small>
+                      <p>{operationalText(a.action)}</p>
                     </div>
                     <button
                       className="button"
                       onClick={() => jump(a.kind, a.target)}
                     >
-                      {a.kind === "task" ? "Abrir tarefa" : "Abrir cliente"}
+                      {a.kind === "task"
+                        ? tr("Abrir tarefa")
+                        : tr("Abrir cliente")}
                       <ArrowUpRight size={15} />
                     </button>
                   </section>
@@ -758,41 +834,52 @@ function App() {
               </div>
               {alerts.length > limit && (
                 <button className="button" onClick={() => setLimit(limit + 24)}>
-                  Mostrar mais riscos ({alerts.length - limit} restantes)
+                  {tr("Mostrar mais riscos (")}
+                  {alerts.length - limit}
+                  {tr("restantes)")}
                 </button>
               )}
-              {!alerts.length && <p>Nenhum risco operacional ativo.</p>}
+              {!alerts.length && <p>{tr("Nenhum risco operacional ativo.")}</p>}
             </>
           )}
           {page === "Oracle" && (
             <section className="panel briefing">
               <div className="panel-heading">
                 <h2>
-                  <Sparkles size={18} /> Resumo operacional
+                  <Sparkles size={18} />
+                  {tr("Resumo operacional")}
                 </h2>
                 <button
                   className="button"
                   onClick={async () => {
                     try {
-                      await navigator.clipboard.writeText(executive);
-                      setNotice("Resumo copiado.");
+                      await navigator.clipboard.writeText(
+                        operationalText(executive),
+                      );
+                      setNotice(tr("Resumo copiado."));
                     } catch {
                       setNotice(
-                        "Área de transferência indisponível. Selecione e copie o texto do resumo.",
+                        tr(
+                          "Área de transferência indisponível. Selecione e copie o texto do resumo.",
+                        ),
                       );
                     }
                   }}
                 >
-                  Copiar resumo
+                  {tr("Copiar resumo")}
                 </button>
               </div>
-              <pre>{executive}</pre>
+              <pre>{operationalText(executive)}</pre>
             </section>
           )}
           {page === "History" && (
             <section className="panel history">
               <div className="panel-heading">
-                <h2>Trilha de decisões · {d.activity.length} eventos</h2>
+                <h2>
+                  {tr("Trilha de decisões ·")}
+                  {d.activity.length}
+                  {tr("eventos")}
+                </h2>
                 <button
                   className="button"
                   onClick={() =>
@@ -807,14 +894,16 @@ function App() {
                     )
                   }
                 >
-                  Exportar histórico em CSV
+                  {tr("Exportar histórico em CSV")}
                 </button>
               </div>
               <label className="search">
                 <Search size={17} />
                 <input
-                  aria-label="Buscar atividade"
-                  placeholder="Buscar cliente, tarefa, responsável ou resolução…"
+                  aria-label={tr("Buscar atividade")}
+                  placeholder={tr(
+                    "Buscar cliente, tarefa, responsável ou resolução…",
+                  )}
                   value={q}
                   onChange={(e) => {
                     setQ(e.target.value);
@@ -827,7 +916,7 @@ function App() {
               ))}
               {activity.length > limit && (
                 <button className="button" onClick={() => setLimit(limit + 24)}>
-                  Mostrar mais eventos
+                  {tr("Mostrar mais eventos")}
                 </button>
               )}
             </section>
@@ -835,10 +924,11 @@ function App() {
           {page === "About" && <About />}
           {page === "Settings" && (
             <section className="panel settings">
-              <h2>Exportação e restauração</h2>
+              <h2>{tr("Exportação e restauração")}</h2>
               <p>
-                Os dados de demonstração são fictícios. Exporte uma cópia antes
-                de limpar o armazenamento deste navegador.
+                {tr(
+                  "Os dados de demonstração são fictícios. Exporte uma cópia antes de limpar o armazenamento deste navegador.",
+                )}
               </p>
               <div className="toolbar">
                 <button
@@ -852,13 +942,13 @@ function App() {
                   }
                 >
                   <Download size={16} />
-                  Exportar cópia JSON
+                  {tr("Exportar cópia JSON")}
                 </button>
                 <label className="button">
                   <Upload size={16} />
-                  Restaurar JSON
+                  {tr("Restaurar JSON")}
                   <input
-                    aria-label="Restaurar cópia JSON"
+                    aria-label={tr("Restaurar cópia JSON")}
                     type="file"
                     accept="application/json"
                     hidden
@@ -869,10 +959,12 @@ function App() {
                         const data = JSON.parse(await f.text());
                         if (!validateBackup(data)) throw Error();
                         if (save(normalizeDemoText(data), true))
-                          setNotice("Cópia restaurada.");
+                          setNotice(tr("Cópia restaurada."));
                       } catch {
                         setNotice(
-                          "Cópia inválida. Os registros existentes foram preservados.",
+                          tr(
+                            "Cópia inválida. Os registros existentes foram preservados.",
+                          ),
                         );
                       }
                       e.target.value = "";
@@ -885,7 +977,7 @@ function App() {
                     download("clients.csv", csv(d.clients), "text/csv")
                   }
                 >
-                  Clientes em CSV
+                  {tr("Clientes em CSV")}
                 </button>
                 <button
                   className="button"
@@ -893,40 +985,45 @@ function App() {
                     download("tasks.csv", csv(d.tasks), "text/csv")
                   }
                 >
-                  Tarefas em CSV
+                  {tr("Tarefas em CSV")}
                 </button>
               </div>
-              <h2>Reiniciar a demonstração</h2>
+              <h2>{tr("Reiniciar a demonstração")}</h2>
               <p>
-                A redefinição substitui todos os registros locais por 320
-                unidades fictícias, 15 integrantes e 120 tarefas. Os prazos são
-                recalculados a partir da data de hoje.
+                {tr(
+                  "A redefinição substitui todos os registros locais por 320 unidades fictícias, 15 integrantes e 120 tarefas. Os prazos são recalculados a partir da data de hoje.",
+                )}
               </p>
               <button className="button danger" onClick={() => setReset(true)}>
                 <RotateCcw size={16} />
-                Redefinir demonstração
+                {tr("Redefinir demonstração")}
               </button>
-              <h2>Awakening 0.2.0 · UL-001</h2>
+              <h2>Awakening 0.2.1 · UL-001</h2>
               <p>
-                Aplicação demonstrativa com dados locais. Consulte a
-                documentação para importar o CSV no Airtable.
+                {tr(
+                  "Aplicação demonstrativa com dados locais. Consulte a documentação para importar o CSV no Airtable.",
+                )}
               </p>
             </section>
           )}
           <footer>
             <span>
-              LAZARUS UL-001 <b>/ AWAKENING 0.2.0</b>
+              LAZARUS UL-001 <b>/ AWAKENING 0.2.1</b>
             </span>
             <span>
-              <span className="dot" /> Dados fictícios · Armazenamento local
+              <span className="dot" />
+              {tr("Dados fictícios · Armazenamento local")}
             </span>
           </footer>
         </main>
       </div>
       {notice && (
         <div className="toast" role="status">
-          {notice}
-          <button aria-label="Dispensar aviso" onClick={() => setNotice("")}>
+          {operationalText(notice)}
+          <button
+            aria-label={tr("Dispensar aviso")}
+            onClick={() => setNotice("")}
+          >
             <X size={16} />
           </button>
         </div>
@@ -937,16 +1034,17 @@ function App() {
             className="modal"
             role="dialog"
             aria-modal="true"
-            aria-label="Confirmar redefinição"
+            aria-label={tr("Confirmar redefinição")}
           >
-            <h2>Redefinir os dados de demonstração?</h2>
+            <h2>{tr("Redefinir os dados de demonstração?")}</h2>
             <p>
-              Esta ação substitui os clientes e as tarefas deste navegador.
-              Exporte uma cópia para conservar seus dados.
+              {tr(
+                "Esta ação substitui os clientes e as tarefas deste navegador. Exporte uma cópia para conservar seus dados.",
+              )}
             </p>
             <div className="toolbar">
               <button className="button" onClick={() => setReset(false)}>
-                Cancelar
+                {tr("Cancelar")}
               </button>
               <button
                 className="button danger"
@@ -955,11 +1053,11 @@ function App() {
                     setReset(false);
                     setGuide(true);
                     navigate("Core");
-                    setNotice("Demonstração restaurada.");
+                    setNotice(tr("Demonstração restaurada."));
                   }
                 }}
               >
-                Confirmar redefinição
+                {tr("Confirmar redefinição")}
               </button>
             </div>
           </section>
@@ -972,31 +1070,32 @@ function App() {
             role="dialog"
             aria-modal="true"
             aria-label={
-              edit.kind === "task" ? "Editar tarefa" : "Editar cliente"
+              edit.kind === "task" ? tr("Editar tarefa") : tr("Editar cliente")
             }
             onSubmit={submit}
           >
             <div className="panel-heading">
               <h2>
                 {edit.kind === "task"
-                  ? "Detalhes da tarefa"
-                  : "Detalhes do cliente"}
+                  ? tr("Detalhes da tarefa")
+                  : tr("Detalhes do cliente")}
               </h2>
               <button
                 type="button"
-                aria-label="Fechar formulário"
+                aria-label={tr("Fechar formulário")}
                 onClick={() => setEdit(null)}
               >
                 <X />
               </button>
             </div>
             <p className="muted">
-              As alterações são salvas neste navegador. Para concluir uma tarefa
-              vencida, registre a resolução.
+              {tr(
+                "As alterações são salvas neste navegador. Para concluir uma tarefa vencida, registre a resolução.",
+              )}
             </p>
             {edit.kind === "task" && (
               <p className="capacity-note">
-                {(edit.value as Task).owner || "Sem responsável"} ·{" "}
+                {(edit.value as Task).owner || tr("Sem responsável")} ·{" "}
                 {
                   d.tasks.filter(
                     (t) =>
@@ -1005,8 +1104,9 @@ function App() {
                       t.id !== edit.value.id,
                   ).length
                 }{" "}
-                outras tarefas em aberto · capacidade planejada {capacity}.
-                Confira a capacidade antes de atribuir.
+                {tr("outras tarefas em aberto · capacidade planejada")}
+                {capacity}
+                {tr(". Confira a capacidade antes de atribuir.")}
               </p>
             )}
             {Object.entries(edit.value)
@@ -1025,10 +1125,10 @@ function App() {
                   setEdit({ ...edit, value: { ...edit.value, [field]: v } });
                 return (
                   <label className="field" key={field}>
-                    {fields[field]}
+                    {tr(fields[field])}
                     {field === "client" ? (
                       <select
-                        aria-label="Cliente vinculado"
+                        aria-label={tr("Cliente vinculado")}
                         value={value}
                         onChange={(e) => update(e.target.value)}
                       >
@@ -1040,11 +1140,11 @@ function App() {
                       </select>
                     ) : field === "dependency" ? (
                       <select
-                        aria-label="Pré-requisito"
+                        aria-label={tr("Pré-requisito")}
                         value={value}
                         onChange={(e) => update(e.target.value)}
                       >
-                        <option value="">Nenhum</option>
+                        <option value="">{tr("Nenhum")}</option>
                         {d.tasks
                           .filter((t) => t.id !== edit.value.id)
                           .map((t) => (
@@ -1057,25 +1157,25 @@ function App() {
                       </select>
                     ) : opts[field] ? (
                       <select
-                        aria-label={fields[field]}
+                        aria-label={tr(fields[field])}
                         value={value}
                         onChange={(e) => update(e.target.value)}
                       >
                         {opts[field].map((v) => (
                           <option key={v} value={v}>
-                            {v ? pt(v) : "Sem responsável"}
+                            {v ? pt(v) : tr("Sem responsável")}
                           </option>
                         ))}
                       </select>
                     ) : field === "notes" || field === "resolution" ? (
                       <textarea
-                        aria-label={fields[field]}
+                        aria-label={tr(fields[field])}
                         value={value}
                         onChange={(e) => update(e.target.value)}
                       />
                     ) : (
                       <input
-                        aria-label={fields[field]}
+                        aria-label={tr(fields[field])}
                         required={["title", "name", "due", "renewal"].includes(
                           field,
                         )}
@@ -1094,7 +1194,7 @@ function App() {
             {edit.kind === "client" && (
               <>
                 <p>
-                  Progresso calculado da implantação:{" "}
+                  {tr("Progresso calculado da implantação:")}{" "}
                   {progress(d, edit.value.id)}%
                 </p>
                 <button
@@ -1107,7 +1207,7 @@ function App() {
                     setQ(name);
                   }}
                 >
-                  Ver tarefas do cliente
+                  {tr("Ver tarefas do cliente")}
                 </button>
               </>
             )}
@@ -1117,11 +1217,11 @@ function App() {
                 className="button"
                 onClick={() => setEdit(null)}
               >
-                Cancelar
+                {tr("Cancelar")}
               </button>
               <button type="submit" className="button primary">
                 <Check size={16} />
-                Salvar alterações
+                {tr("Salvar alterações")}
               </button>
             </div>
           </form>

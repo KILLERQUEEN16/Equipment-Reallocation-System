@@ -1,10 +1,7 @@
+import { consolidateIncidents, executiveCases } from "./intelligence/incidents";
 import { dateLabel, number } from "./locale";
-import { date, metrics, risks, type Data, type Task } from "./model";
-import {
-  intelligenceBriefing,
-  type evaluate,
-  type Level,
-} from "./intelligence/core";
+import { date, metrics, type Data, type Task } from "./model";
+import { type evaluate, type Level } from "./intelligence/core";
 
 export type TaskWindow = "Open" | "Overdue" | "Upcoming";
 export const taskWindows: Record<TaskWindow, string> = {
@@ -28,56 +25,23 @@ export function matchesTaskWindow(task: Task, filter: string, today: string) {
 type Report = ReturnType<typeof evaluate>;
 
 export function operationalOverview(data: Data, report: Report) {
-  const scores = new Map(
-    report.ranked.map((item) => [item.task.id, item.score]),
-  );
-  const alerts = risks(data, report.today).sort(
-    (a, b) =>
-      Number(b.severity === "High") - Number(a.severity === "High") ||
-      (scores.get(b.target) ?? 0) - (scores.get(a.target) ?? 0),
-  );
-  const seen = new Set<string>();
-  const priorities = alerts.filter((alert) => {
-    const key = `${alert.kind}:${alert.target}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  return { counts: metrics(data, report.today), alerts, priorities };
+  const incidents = consolidateIncidents(data, report);
+  return {
+    counts: metrics(data, report.today),
+    alerts: incidents,
+    priorities: incidents,
+  };
 }
 
 export function operationalBriefing(data: Data, report: Report, level: Level) {
   const { counts, priorities } = operationalOverview(data, report);
   const headline = `${number(counts.open)} tarefas em aberto, ${number(counts.overdue)} vencidas e ${number(counts.upcoming)} com prazo nos próximos 7 dias.`;
-  const signals = priorities
-    .slice(0, 8)
-    .map(
-      (alert) =>
-        `• ${alert.title}: ${alert.cause}${level > 0 ? ` Próxima ação: ${alert.action}` : ""}`,
-    )
-    .join("\n");
+  const signals = executiveCases(priorities, level);
   return [
     "LAZARUS UL-001 — RESUMO OPERACIONAL",
     `${dateLabel(report.today || date())} · Dados de demonstração`,
     headline,
     "PRIORIDADES DA OPERAÇÃO",
-    signals || "Nenhum alerta operacional ativo.",
-    ...(level > 0
-      ? [
-          "ACOMPANHAMENTO DE CLIENTES",
-          data.clients
-            .filter(
-              (client) => client.risk === "High" || client.stage === "Renewal",
-            )
-            .slice(0, 8)
-            .map(
-              (client) =>
-                `• ${client.name}: ${client.milestone || "Confirme o próximo marco."} · ${client.owner || "Sem responsável"}`,
-            )
-            .join("\n") || "Nenhum cliente para acompanhamento neste filtro.",
-        ]
-      : []),
-    "AVALIAÇÃO DOS NÚCLEOS",
-    intelligenceBriefing(report, level),
+    signals,
   ].join("\n\n");
 }

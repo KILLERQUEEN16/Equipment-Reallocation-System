@@ -1,3 +1,5 @@
+import { operationalText } from "./locale";
+import { t as tr } from "./locale";
 import {
   Activity,
   ArrowUpRight,
@@ -38,20 +40,21 @@ export function Dashboard({
     <>
       {d.clients.length < 300 && (
         <div className="rule-note">
-          Para carregar os dados de demonstração, exporte uma cópia e use
-          Redefinir demonstração em Dados e configurações.
+          {tr(
+            "Para carregar os dados de demonstração, exporte uma cópia e use Redefinir demonstração em Dados e configurações.",
+          )}
         </div>
       )}
       <div className="stats">
         {[
           [
-            "Clientes ativos",
+            tr("Clientes ativos"),
             m.active,
             "de " + number(d.clients.length) + " clientes cadastrados",
           ],
-          ["Tarefas em aberto", m.open, "Em toda a equipe"],
-          ["Tarefas vencidas", m.overdue, "Precisam de atenção"],
-          ["Próximos prazos", m.upcoming, "Vencem nos próximos 7 dias"],
+          [tr("Tarefas em aberto"), m.open, tr("Em toda a equipe")],
+          [tr("Tarefas vencidas"), m.overdue, tr("Precisam de atenção")],
+          [tr("Próximos prazos"), m.upcoming, tr("Vencem nos próximos 7 dias")],
         ].map(([label, n, sub], i) => (
           <button
             className="stat"
@@ -81,15 +84,17 @@ export function Dashboard({
           <div className="panel-heading">
             <h2>
               <span className="amber-dot" />
-              Prioridades <span className="badge">{number(urgent.length)}</span>
+              {tr("Prioridades")}
+              <span className="badge">{number(urgent.length)}</span>
             </h2>
             <button onClick={() => navigate("Sentinel")}>
-              Ver central de riscos <ArrowUpRight size={14} />
+              {tr("Ver central de riscos")}
+              <ArrowUpRight size={14} />
             </button>
           </div>
           {urgent.length === 0 && (
             <p className="overview-empty">
-              Nenhuma prioridade alta no momento.
+              {tr("Nenhuma prioridade alta no momento.")}
             </p>
           )}
           {urgent.slice(0, 3).map((a) => (
@@ -102,9 +107,9 @@ export function Dashboard({
                 <ShieldAlert size={18} />
               </span>
               <div>
-                <strong>{a.title}</strong>
-                <p>{a.cause}</p>
-                <small>{a.action}</small>
+                <strong>{operationalText(a.title)}</strong>
+                <p>{operationalText(a.cause)}</p>
+                <small>{operationalText(a.action)}</small>
               </div>
               <ChevronRight size={16} />
             </button>
@@ -112,12 +117,12 @@ export function Dashboard({
         </section>
         <section className="panel health">
           <div className="panel-heading">
-            <h2>Saúde dos clientes</h2>
+            <h2>{tr("Saúde dos clientes")}</h2>
             <Users size={17} />
           </div>
           <div className="health-number">
             {d.clients.filter((c) => c.risk === "High").length}
-            <span>clientes com risco alto registrado</span>
+            <span>{tr("clientes com risco alto registrado")}</span>
           </div>
           {["Onboarding", "Active", "Renewal", "At Risk"].map((s) => (
             <div className="health-row" key={pt(s)}>
@@ -136,7 +141,7 @@ export function Dashboard({
             </div>
           ))}
           <div className="health-foot">
-            Progresso da implantação{" "}
+            {tr("Progresso da implantação")}{" "}
             <strong>
               {Math.round(
                 d.clients
@@ -153,19 +158,20 @@ export function Dashboard({
         </section>
         <section className="panel">
           <div className="panel-heading">
-            <h2>Prazos em aberto</h2>
+            <h2>{tr("Prazos em aberto")}</h2>
             <button onClick={() => navigate("Nexus", "Open")}>
-              Tarefas em aberto <ArrowUpRight size={14} />
+              {tr("Tarefas em aberto")}
+              <ArrowUpRight size={14} />
             </button>
           </div>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>ENTREGA</th>
-                  <th>RESPONSÁVEL</th>
-                  <th>PRAZO</th>
-                  <th>SITUAÇÃO</th>
+                  <th>{tr("ENTREGA")}</th>
+                  <th>{tr("RESPONSÁVEL")}</th>
+                  <th>{tr("PRAZO")}</th>
+                  <th>{tr("SITUAÇÃO")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -187,7 +193,7 @@ export function Dashboard({
                         </small>
                         {t.dependency && (
                           <small className="dependency-label">
-                            Depende de:{" "}
+                            {tr("Depende de:")}{" "}
                             {d.tasks.find((x) => x.id === t.dependency)?.title}{" "}
                             ·{" "}
                             {pt(
@@ -207,7 +213,7 @@ export function Dashboard({
                             : "—"}
                         </span>
                         <span className="owner-name">
-                          {t.owner || "Sem responsável"}
+                          {t.owner || tr("Sem responsável")}
                         </span>
                       </td>
                       <td className={t.due < operatingDate ? "amber" : ""}>
@@ -230,9 +236,11 @@ export function Dashboard({
         </section>
         <section className="panel">
           <div className="panel-heading">
-            <h2>Carga da equipe</h2>
+            <h2>{tr("Carga da equipe")}</h2>
             <span className="muted">
-              15 pessoas · capacidade de {capacity} por pessoa
+              {tr("15 pessoas · capacidade de")}
+              {capacity}
+              {tr("por pessoa")}
             </span>
           </div>
           {owners.map((o, i) => {
@@ -259,7 +267,7 @@ export function Dashboard({
                 </div>
                 <b className={n > capacity ? "amber" : ""}>
                   {n}/{capacity}
-                  {n > capacity ? " · Acima da capacidade" : ""}
+                  {n > capacity ? tr(" · Acima da capacidade") : ""}
                 </b>
               </div>
             );
@@ -269,10 +277,12 @@ export function Dashboard({
       <section className="panel activity">
         <div className="panel-heading">
           <h2>
-            <Activity size={17} /> Atividade recente
+            <Activity size={17} />
+            {tr("Atividade recente")}
           </h2>
           <button onClick={() => navigate("History")}>
-            Ver histórico completo <ArrowUpRight size={14} />
+            {tr("Ver histórico completo")}
+            <ArrowUpRight size={14} />
           </button>
         </div>
         {d.activity

@@ -43,7 +43,7 @@ describe("coerência do painel operacional", () => {
     const report = evaluate(data);
     const view = operationalOverview(data, report);
     expect(
-      view.alerts.filter((alert) => alert.target === "t0").length,
+      view.alerts.find((alert) => alert.target === "t0")?.reasons.length,
     ).toBeGreaterThan(1);
     expect(
       view.priorities.filter((alert) => alert.target === "t0"),
