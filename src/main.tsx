@@ -1,28 +1,1374 @@
-import {About} from './About';
-import {Info} from 'lucide-react';
-import {evaluate,intelligenceBriefing,type Level} from './intelligence/core';
-import {validateBackup} from './intelligence/engines';
-import {IntelligencePanel} from './intelligence/Panel';
-import React,{useState,useMemo,useEffect} from 'react';import{createRoot}from'react-dom/client';import{LayoutDashboard,Users,CheckSquare,ShieldAlert,Sparkles,ArrowUpRight,Plus,Search,Download,RotateCcw,ChevronRight,Activity,Command, X,Menu,Check,Upload}from'lucide-react';import{seed,date,metrics,progress,risks,briefing,validate,csv,owners,stages,statuses,workTypes,capacity,taskAudit,type Data,type Client,type Task}from'./model';import './style.css';
-const key='lazarus-ul001-v1';function initial(){try{const v=JSON.parse(localStorage.getItem(key)||'null');return validate(v)?v:seed()}catch{return seed()}}
-function App(){const[d,setD]=useState<Data>(initial);const[page,setPage]=useState('Core');const[q,setQ]=useState('');const[filter,setFilter]=useState('All');const[workType,setWorkType]=useState('All');const[ownerFilter,setOwnerFilter]=useState('All');const[limit,setLimit]=useState(24);const[kanban,setKanban]=useState(false);const[edit,setEdit]=useState<{kind:'client'|'task';value:Client|Task}|null>(null);const[notice,setNotice]=useState('');const[guide,setGuide]=useState(false);const[mobile,setMobile]=useState(false);const[reset,setReset]=useState(false);const[operatingDate,setOperatingDate]=useState(()=>date());const[level,setLevel]=useState<Level>(1);
-useEffect(()=>{const refresh=()=>setOperatingDate(date());const timer=window.setInterval(refresh,15000);window.addEventListener('focus',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)}},[]);
-const report=useMemo(()=>evaluate(d,operatingDate),[d,operatingDate]);
-const executive=briefing(d)+'\n\nCROSS-CORE ASSESSMENT\n'+intelligenceBriefing(report,level);
-const m=metrics(d),alerts=risks(d);
-function commitIntervention(before:Data,after:Data){try{const persisted=localStorage.getItem(key);if(persisted&&JSON.stringify(JSON.parse(persisted))!==JSON.stringify(before))return false;localStorage.setItem(key,JSON.stringify(after));setD(after);return true}catch{return false}}
-function save(next:Data){try{localStorage.setItem(key,JSON.stringify(next));setD(next)}catch{setNotice('Storage is full or unavailable. Export a backup before leaving.')}}function navigate(p:string){setPage(p);setQ('');setFilter('All');setWorkType('All');setOwnerFilter('All');setLimit(24);setMobile(false)}function openTask(t:Task){setEdit({kind:'task',value:{...t,kind:t.kind||'Onboarding',resolution:t.resolution||''}})}function openClient(c:Client){setEdit({kind:'client',value:{...c}})}function jump(kind:string,id:string){navigate(kind==='task'?'Nexus':'Atlas');if(kind==='task'){const t=d.tasks.find(t=>t.id===id);if(t)openTask(t)}else{const c=d.clients.find(c=>c.id===id);if(c)openClient(c)}}function download(name:string,content:string,type:string){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}function submit(e:React.FormEvent){e.preventDefault();if(!edit)return;const v=edit.value;if(edit.kind==='task'){const t=v as Task;if(t.status==='Completed'&&(!t.owner||t.dependency&&d.tasks.some(x=>x.id===t.dependency&&x.status!=='Completed'))){setNotice('Assign an owner and complete the blocking dependency first.');return}const previous=d.tasks.find(x=>x.id===t.id);if(t.status==='Completed'&&previous?.status!=='Completed'&&t.due<date()&&!t.resolution?.trim()){setNotice('Record a resolution note before completing an overdue commitment.');return}let dep=t.dependency;const seen=new Set([t.id]);while(dep){if(seen.has(dep)){setNotice('Dependencies cannot form a cycle.');return}seen.add(dep);dep=d.tasks.find(x=>x.id===dep)?.dependency||''}save({...d,tasks:[...d.tasks.filter(x=>x.id!==v.id),t],activity:[taskAudit(previous,t,d.clients),...d.activity]})}else save({...d,clients:[...d.clients.filter(x=>x.id!==v.id),v as Client],activity:[`${new Date().toISOString()} | Client updated: ${(v as Client).name} [${v.id}] | Owner: ${(v as Client).owner} | Stage: ${(v as Client).stage} | Milestone: ${(v as Client).milestone}`,...d.activity]});setEdit(null);setNotice('Changes saved')}
-const tasks=d.tasks.filter(t=>(t.title+' '+t.owner+' '+d.clients.find(c=>c.id===t.client)?.name).toLowerCase().includes(q.toLowerCase())&&(filter==='All'||t.status===filter)&&(workType==='All'||(t.kind||'Onboarding')===workType)&&(ownerFilter==='All'||t.owner===ownerFilter));const clients=d.clients.filter(c=>(c.name+' '+c.owner).toLowerCase().includes(q.toLowerCase())&&(filter==='All'||c.stage===filter));const visibleTasks=tasks.slice(0,limit),visibleClients=clients.slice(0,limit);const demo=d.tasks.find(t=>t.id==='t0'),block=d.tasks.find(t=>t.id==='t1');
-return <div className="shell"><aside className={mobile?'sidebar show':'sidebar'}><a className="brand" href="#" onClick={e=>{e.preventDefault();navigate('Core')}}><span className="logo">L</span><span>LAZARUS<small>OPERATIONS SYSTEM</small></span></a><div className="workspace"><span className="workspace-icon">UL</span><div>Genesis workspace<small>UL-001 · Demo environment</small></div><ChevronRight size={14}/></div><div className="nav-label">WORKSPACE</div><nav>{[{p:'Core',icon:LayoutDashboard,label:'Overview'},{p:'Intelligence',icon:Activity,label:'Core Intelligence'},{p:'Atlas',icon:Users,label:'Clients'},{p:'Nexus',icon:CheckSquare,label:'Tasks'},{p:'Sentinel',icon:ShieldAlert,label:'Risk center'},{p:'Oracle',icon:Sparkles,label:'Daily briefing'},{p:'History',icon:Activity,label:'Activity history'}].map(({p,icon:Icon,label})=><button key={p} className={page===p?'nav active':'nav'} onClick={()=>navigate(p)}><Icon size={18}/>{label}{p==='Sentinel'&&<span className="count">{alerts.length}</span>}</button>)}</nav><div className="sidebar-bottom"><div className="system"><span className="dot"/> Local workspace online<small>Persistent in this browser</small></div><button className="nav" onClick={()=>navigate('Settings')}><Download size={17}/>Data & settings</button><button className={page==='About'?'nav active':'nav'} onClick={()=>navigate('About')}><Info size={17}/>About</button><div className="profile"><span className="avatar">AM</span><div>Alex Morgan<small>Operations lead</small></div><span className="version">0.1.0</span></div></div></aside><div className="main"><header><div className="breadcrumb"><button className="mobile-menu" aria-label="Toggle navigation" onClick={()=>setMobile(!mobile)}><Menu size={20}/></button>Workspace <ChevronRight size={13}/><strong>{page==='Core'?'Overview':page}</strong></div><span className="demo-pill"><span className="dot"/> DEMONSTRATION DATA</span></header><main><div className="page-heading"><div><div className="eyebrow">LAZARUS {page.toUpperCase()} <span>/ UL-001</span></div><h1>{page==='Core'?'Your operations, in focus.':page==='Intelligence'?'Distributed operational intelligence':page==='Atlas'?'Client lifecycle':page==='Nexus'?'Operational tasks':page==='Sentinel'?'See the risk. Take action.':page==='Oracle'?'Your daily operations briefing':page==='History'?'Accountability & resolution history':page==='About'?'About Lazarus UL-001':'Workspace controls'}</h1><p>{page==='Core'?"A clear picture of what’s moving, what’s due, and what needs you.":page==='Intelligence'?'Review live engine findings and approve coordinated interventions.':page==='Atlas'?'Every relationship. Every milestone. One shared view.':page==='Nexus'?'Turn commitments into coordinated action.':page==='Sentinel'?'Transparent, deterministic rules. Real operational signals.':page==='Oracle'?'A practical briefing built from your workspace data.':page==='History'?'Trace ownership, decisions, and outcomes. Nothing falls through the cracks.':page==='About'?'The architecture behind the operational intelligence prototype.':'Portable data. A repeatable demonstration.'}</p></div>{page==='Core'?<button className="button" onClick={()=>navigate('Oracle')}><Sparkles size={16}/>Daily briefing<ArrowUpRight size={16}/></button>:(page==='Atlas'||page==='Nexus')?<button className="button primary" onClick={()=>setEdit(page==='Atlas'?{kind:'client',value:{id:crypto.randomUUID(),name:'',owner:owners[0],stage:'New',milestone:'',renewal:date(90),risk:'Low',notes:''}}:{kind:'task',value:{id:crypto.randomUUID(),title:'',owner:'',client:d.clients[0].id,due:date(1),priority:'Medium',status:'Pending',dependency:'',classification:'Internal',kind:'Onboarding',resolution:''}})}><Plus size={16}/>New {page==='Atlas'?'client':'task'}</button>:null}</div>
-{(page==='Core'||guide)&&<section className="guide-banner"><div className="guide-icon"><Command size={20}/></div><div><strong>From operational risk to resolution</strong><p>Coordinate 320 venues across 15 teammates. Resolve an overdue handoff in 2 minutes.</p></div><button onClick={()=>setGuide(!guide)} className="button">{guide?'Hide walkthrough':'Start guided demo'}<ArrowUpRight size={16}/></button></section>}{guide&&<section className="panel guide"><h3>Guided workflow · Skybound Trampoline Park</h3><ol><li className={demo?.due&&demo.due<date()?'done':''}>Identify the overdue onboarding handoff. <button onClick={()=>jump('task','t0')}>Open task</button></li><li>Inspect the cause and recommendation. <button onClick={()=>navigate('Sentinel')}>View risks</button></li><li className={demo?.owner?'done':''}>Assign an owner to the handoff and save.</li><li className={block?.status==='Completed'?'done':''}>Resolve “Approve brand assets”. <button onClick={()=>jump('task','t1')}>Open dependency</button></li><li className={demo?.status==='Completed'?'done':''}>Complete the handoff and record how it was resolved. <button onClick={()=>jump('task','t0')}>Return to task</button></li><li>Observe live progress: <b>{progress(d,'c0')}%</b> · open tasks: <b>{m.open}</b> · overdue: <b>{m.overdue}</b>. <button onClick={()=>navigate('Core')}>View overview</button></li></ol></section>}
-{page==='Core'&&<>{d.clients.length<300&&<div className="rule-note">Your existing records were preserved. To explore the new 320-venue, 15-person demonstration, back up your data, then use Reset Demo Data in Data & settings.</div>}<div className="stats">{[['Active clients',m.active,'of '+d.clients.length+' total clients'],['Open tasks',m.open,'Across all team members'],['Overdue tasks',m.overdue,'Require immediate attention'],['Upcoming deadlines',m.upcoming,'Due in the next 7 days']].map(([label,n,sub],i)=><button className="stat" key={label} onClick={()=>navigate(i===0?'Atlas':i===2?'Sentinel':'Nexus')}><div>{label}<ArrowUpRight size={16}/></div><strong className={i===2?'amber':''}>{n}</strong><small>{sub}</small></button>)}</div><div className="dashboard-grid"><section className="panel"><div className="panel-heading"><h2><span className="amber-dot"/>Needs your attention <span className="badge">{alerts.filter(a=>a.severity==='High').length}</span></h2><button onClick={()=>navigate('Sentinel')}>View risk center <ArrowUpRight size={14}/></button></div>{alerts.filter(a=>a.severity==='High').slice(0,3).map(a=><button className="alert-row" key={a.id} onClick={()=>jump(a.kind,a.target)}><span className="risk-icon"><ShieldAlert size={18}/></span><div><strong>{a.title}</strong><p>{a.cause}</p><small>{a.action}</small></div><ChevronRight size={16}/></button>)}</section><section className="panel health"><div className="panel-heading"><h2>Client health</h2><Users size={17}/></div><div className="health-number">{d.clients.filter(c=>c.risk==='High').length}<span>clients at risk</span></div>{['Onboarding','Active','Renewal','At Risk'].map(s=><div className="health-row" key={s}><span>{s}</span><div className="bar"><i style={{width:100*d.clients.filter(c=>c.stage===s).length/d.clients.length+'%'}}/></div><b>{d.clients.filter(c=>c.stage===s).length}</b></div>)}<div className="health-foot">Onboarding completion <strong>{Math.round(d.clients.filter(c=>c.stage==='Onboarding').reduce((n,c)=>n+progress(d,c.id),0)/Math.max(1,d.clients.filter(c=>c.stage==='Onboarding').length))}%</strong></div></section><section className="panel"><div className="panel-heading"><h2>On the horizon</h2><button onClick={()=>navigate('Nexus')}>All tasks <ArrowUpRight size={14}/></button></div><div className="table-wrap"><table><thead><tr><th>DELIVERABLE</th><th>OWNER</th><th>DUE DATE</th><th>STATUS</th></tr></thead><tbody>{d.tasks.filter(t=>t.status!=='Completed').sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5).map(t=><tr key={t.id} onClick={()=>openTask(t)} tabIndex={0} onKeyDown={e=>e.key==='Enter'&&openTask(t)}><td><strong>{t.title}</strong><small>{d.clients.find(c=>c.id===t.client)?.name}</small>{t.dependency&&<small className="dependency-label">Depends on: {d.tasks.find(x=>x.id===t.dependency)?.title} · {d.tasks.find(x=>x.id===t.dependency)?.status}</small>}</td><td><span className="avatar tiny">{t.owner?t.owner.split(' ').map(s=>s[0]).join(''):'—'}</span><span className="owner-name">{t.owner||'Unassigned'}</span></td><td className={t.due<date()?'amber':''}>{t.due}</td><td><span className={'badge '+t.status.toLowerCase().replace(' ','-')}>{t.status}</span></td></tr>)}</tbody></table></div></section><section className="panel"><div className="panel-heading"><h2>Team workload</h2><span className="muted">15 people · capacity {capacity} each</span></div>{owners.map((o,i)=>{const n=d.tasks.filter(t=>t.owner===o&&t.status!=='Completed').length;return <div className="workload" key={o}><span className={'avatar color'+i}>{o.split(' ').map(s=>s[0]).join('')}</span><div><strong>{o}</strong><div className="bar"><i style={{width:Math.min(100,n/8*100)+'%'}}/></div></div><b className={n>capacity?'amber':''}>{n}/{capacity}{n>capacity?' · Over capacity':''}</b></div>})}</section></div><section className="panel activity"><div className="panel-heading"><h2><Activity size={17}/> Recent activity</h2><button onClick={()=>navigate('History')}>View full history <ArrowUpRight size={14}/></button></div>{d.activity.slice(0,4).map((a,i)=><p key={i}><span className="dot"/>{a}</p>)}</section></>}
-{(page==='Atlas'||page==='Nexus')&&<><div className="toolbar"><label className="search"><Search size={17}/><input aria-label="Search records" placeholder={'Search '+(page==='Atlas'?'clients':'tasks')+'...'} value={q} onChange={e=>setQ(e.target.value)}/></label><select aria-label="Filter records" value={filter} onChange={e=>setFilter(e.target.value)}>{['All',...(page==='Atlas'?stages:statuses)].map(x=><option key={x}>{x}</option>)}</select>{page==='Nexus'&&<><select aria-label="Work type filter" value={workType} onChange={e=>{setWorkType(e.target.value);setLimit(24)}}>{['All',...workTypes].map(x=><option key={x}>{x}</option>)}</select><select aria-label="Owner filter" value={ownerFilter} onChange={e=>{setOwnerFilter(e.target.value);setLimit(24)}}><option value="All">All owners</option><option value="">Unassigned</option>{owners.map(o=><option key={o}>{o}</option>)}</select></>}{page==='Nexus'&&<button className="button" onClick={()=>setKanban(!kanban)}>{kanban?'List view':'Kanban view'}</button>}<button className="button" onClick={()=>download(page.toLowerCase()+'.csv',csv(page==='Atlas'?d.clients:d.tasks),'text/csv')}><Download size={15}/>Export CSV</button></div>{page==='Atlas'?<div className="client-grid">{visibleClients.map(c=><button className="panel client-card" key={c.id} onClick={()=>openClient(c)}><div className="client-top"><span className="company-icon">{c.name.slice(0,2).toUpperCase()}</span><span className="badge">{c.stage}</span></div><h2>{c.name}</h2><p>{c.owner}</p><div className="client-progress"><span>Onboarding progress</span><b>{progress(d,c.id)}%</b></div><div className="bar"><i style={{width:progress(d,c.id)+'%'}}/></div><dl><dt>Next milestone</dt><dd>{c.milestone||'Not set'}</dd><dt>Renewal</dt><dd>{c.renewal} <span className={c.risk==='High'?'amber':'green'}> · {c.risk} risk</span></dd></dl><small>Fictional demo record <ArrowUpRight size={13}/></small></button>)}</div>:kanban?<div className="kanban">{statuses.map(s=><section className="kanban-column" key={s}><h3>{s} <span className="badge">{tasks.filter(t=>t.status===s).length}</span></h3>{visibleTasks.filter(t=>t.status===s).map(t=><button className="task-card" onClick={()=>openTask(t)} key={t.id}><span className={'badge priority-'+t.priority.toLowerCase()}>{t.priority} priority</span><h3>{t.title}</h3><p>{d.clients.find(c=>c.id===t.client)?.name}</p><small>{t.owner||'Unassigned'} · {t.due}</small></button>)}</section>)}</div>:<section className="panel table-wrap"><table><thead><tr><th>TASK / CLIENT</th><th>OWNER</th><th>DUE</th><th>PRIORITY</th><th>STATUS</th><th>TYPE</th></tr></thead><tbody>{visibleTasks.map(t=><tr key={t.id} tabIndex={0} onKeyDown={e=>e.key==='Enter'&&openTask(t)} onClick={()=>openTask(t)}><td><strong>{t.title}</strong><small>{d.clients.find(c=>c.id===t.client)?.name}</small>{t.dependency&&<small className="dependency-label">Depends on: {d.tasks.find(x=>x.id===t.dependency)?.title} · {d.tasks.find(x=>x.id===t.dependency)?.status}</small>}</td><td><span className={t.owner?'owner-label':'owner-label unassigned'}>{t.owner||'Unassigned'}</span></td><td className={t.due<date()&&t.status!=='Completed'?'amber':''}>{t.due}</td><td><span className={'badge priority-'+t.priority.toLowerCase()}>{t.priority}</span></td><td><span className={'badge status-'+t.status.toLowerCase().replace(' ','-')}>{t.status}</span></td><td>{t.kind||'Onboarding'}<small>{t.classification}</small></td></tr>)}</tbody></table></section>}<div className="toolbar pagination"><span>Showing {Math.min(limit,(page==='Atlas'?clients:tasks).length)} of {(page==='Atlas'?clients:tasks).length} matching records</span>{(page==='Atlas'?clients:tasks).length>limit&&<button className="button" onClick={()=>setLimit(limit+24)}>Show 24 more</button>}</div>{(page==='Atlas'?clients:tasks).length===0&&<p className="empty">No matching records. Try another search or filter.</p>}</>}
-{page==='Intelligence'&&<IntelligencePanel data={d} report={report} level={level} setLevel={setLevel} commit={commitIntervention} openTask={id=>jump('task',id)}/>}
-{page==='Sentinel'&&<><div className="rule-note"><ShieldAlert size={18}/> {alerts.length} active signals · Rule-based monitoring, evaluated from current workspace data.</div><div className="risk-grid">{alerts.slice(0,limit).map(a=><section className={'panel risk-card severity-'+a.severity.toLowerCase()} key={a.id}><div><span className={'badge '+(a.severity==='High'?'blocked':'')}>{a.severity} priority</span><ShieldAlert size={19}/></div><h2>{a.title}</h2><p>{a.cause}</p><div className="recommendation"><small>RECOMMENDED ACTION</small><p>{a.action}</p></div><button className="button" onClick={()=>jump(a.kind,a.target)}>Open {a.kind}<ArrowUpRight size={15}/></button></section>)}</div>{alerts.length>limit&&<button className="button" onClick={()=>setLimit(limit+24)}>Show more risks ({alerts.length-limit} remaining)</button>}{!alerts.length&&<p>No active operational risks.</p>}</>}
-{page==='Oracle'&&<section className="panel briefing"><div className="panel-heading"><h2><Sparkles size={18}/> Operational briefing</h2><button className="button" onClick={async()=>{try{await navigator.clipboard.writeText(executive);setNotice('Briefing copied')}catch{setNotice('Clipboard unavailable. Select and copy the briefing text.')}}}>Copy briefing</button></div><pre>{executive}</pre></section>}
-{page==='History'&&<section className="panel history"><div className="panel-heading"><h2>Resolution trail · {d.activity.length} events</h2><button className="button" onClick={()=>download('activity.csv',csv(d.activity.map(event=>({event}))),'text/csv')}>Export history CSV</button></div><label className="search"><Search size={17}/><input aria-label="Search activity" placeholder="Search venue, task, owner, or resolution..." value={q} onChange={e=>{setQ(e.target.value);setLimit(24)}}/></label>{d.activity.filter(a=>a.toLowerCase().includes(q.toLowerCase())).slice(0,limit).map((a,i)=><p key={i}>{a}</p>)}{d.activity.filter(a=>a.toLowerCase().includes(q.toLowerCase())).length>limit&&<button className="button" onClick={()=>setLimit(limit+24)}>Show more events</button>}</section>}{page==='About'&&<About/>}{page==='Settings'&&<section className="panel settings"><h2>Data portability</h2><p>All records are fictional demonstration data, stored locally in this browser. Back up before clearing browser storage.</p><div className="toolbar"><button className="button" onClick={()=>download('lazarus-backup.json',JSON.stringify(d,null,2),'application/json')}><Download size={16}/>JSON backup</button><label className="button"><Upload size={16}/>Restore JSON<input aria-label="Restore JSON backup" type="file" accept="application/json" hidden onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!validateBackup(data))throw Error();save(data);setNotice('Backup restored')}catch{setNotice('Invalid backup. Existing records were preserved.')}e.target.value=''}}/></label><button className="button" onClick={()=>download('clients.csv',csv(d.clients),'text/csv')}>Clients CSV</button><button className="button" onClick={()=>download('tasks.csv',csv(d.tasks),'text/csv')}>Tasks CSV</button></div><h2>Repeat the demonstration</h2><p>Reset replaces all local records with 320 fictional venues, 15 teammates and 120 commitments, with deadlines relative to today.</p><button className="button danger" onClick={()=>setReset(true)}><RotateCcw size={16}/>Reset Demo Data</button><h2>Genesis 0.1.0 · UL-001</h2><p>Functional prototype built with AI-assisted development. No external AI, authentication, or live Airtable integration. See the repository documentation for Airtable field mapping.</p></section>}
-<footer><span>LAZARUS OPERATIONS <b>/ GENESIS 0.1.0</b></span><span><span className="dot"/> Fictional data · Local persistence</span></footer></main></div>
-{notice&&<div className="toast" role="status">{notice}<button aria-label="Dismiss notification" onClick={()=>setNotice('')}><X size={16}/></button></div>}
-{reset&&<div className="overlay"><section className="modal" role="dialog" aria-modal="true" aria-label="Confirm reset"><h2>Reset demonstration data?</h2><p>This replaces your browser’s current clients and tasks. Export a backup first if needed.</p><div className="toolbar"><button className="button" onClick={()=>setReset(false)}>Cancel</button><button className="button danger" onClick={()=>{save(seed());setReset(false);setGuide(true);navigate('Core');setNotice('Demo data reset')}}>Confirm reset</button></div></section></div>}
-{edit&&<div className="overlay"><form className="modal" role="dialog" aria-modal="true" aria-label={'Edit '+edit.kind} onSubmit={submit}><div className="panel-heading"><h2>{edit.kind==='task'?'Task details':'Client details'}</h2><button type="button" aria-label="Close editor" onClick={()=>setEdit(null)}><X/></button></div><p className="muted">Fictional demonstration record · changes save locally. Overdue completion requires a resolution note.</p>{edit.kind==='task'&&<p className="capacity-note">{(edit.value as Task).owner||'No owner'} · {d.tasks.filter(t=>t.owner===(edit.value as Task).owner&&t.status!=='Completed'&&t.id!==edit.value.id).length} other open commitments · planning capacity {capacity}. Check capacity before assigning.</p>}{Object.entries(edit.value).filter(([k])=>k!=='id').map(([field,value])=>{const opts:Record<string,string[]>={kind:workTypes,owner:['',...owners],stage:stages,status:statuses,priority:['Low','Medium','High'],risk:['Low','Medium','High'],classification:['Internal','External']};const update=(v:string)=>setEdit({...edit,value:{...edit.value,[field]:v}});return <label className="field" key={field}>{field==='kind'?'Work type':field==='client'?'Associated client':field==='dependency'?'Blocking dependency':field[0].toUpperCase()+field.slice(1)}{field==='client'?<select aria-label="Client" value={value} onChange={e=>update(e.target.value)}>{d.clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>:field==='dependency'?<select aria-label="Dependency" value={value} onChange={e=>update(e.target.value)}><option value="">None</option>{d.tasks.filter(t=>t.id!==edit.value.id).map(t=><option key={t.id} value={t.id}>{t.title} · {d.clients.find(c=>c.id===t.client)?.name} ({t.status})</option>)}</select>:opts[field]?<select aria-label={field==='kind'?'Work type':field[0].toUpperCase()+field.slice(1)} value={value} onChange={e=>update(e.target.value)}>{opts[field].map(v=><option key={v} value={v}>{v||'Unassigned'}</option>)}</select>:field==='notes'||field==='resolution'?<textarea aria-label={field} value={value} onChange={e=>update(e.target.value)}/>:<input aria-label={field==='kind'?'Work type':field[0].toUpperCase()+field.slice(1)} required={['title','name','due','renewal'].includes(field)} type={field==='due'||field==='renewal'?'date':'text'} value={value} onChange={e=>update(e.target.value)}/>}</label>})}{edit.kind==='client'&&<><p>Calculated onboarding progress: {progress(d,edit.value.id)}%</p><button type="button" className="button" onClick={()=>{const name=(edit.value as Client).name;setEdit(null);navigate('Nexus');setQ(name)}}>View client commitments</button></>}<div className="modal-actions"><button type="button" className="button" onClick={()=>setEdit(null)}>Cancel</button><button type="submit" className="button primary"><Check size={16}/>Save changes</button></div></form></div>}</div>}
-createRoot(document.getElementById('root')!).render(<App/>);
+import { Navigation, pageNames, type Page } from "./Navigation";
+import {
+  dateLabel,
+  label as pt,
+  localizeLegacyAudit,
+  number,
+  searchKey,
+} from "./locale";
+import {
+  loadWorkspace,
+  normalizeDemoText,
+  persistWorkspace,
+  saveClient,
+  saveTask,
+} from "./workspace";
+import { About } from "./About";
+import {
+  evaluate,
+  intelligenceBriefing,
+  type Level,
+} from "./intelligence/core";
+import { validateBackup } from "./intelligence/engines";
+import { IntelligencePanel } from "./intelligence/Panel";
+import React, { useState, useMemo, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Users,
+  ShieldAlert,
+  Sparkles,
+  ArrowUpRight,
+  Plus,
+  Search,
+  Download,
+  RotateCcw,
+  ChevronRight,
+  Activity,
+  Command,
+  X,
+  Menu,
+  Check,
+  Upload,
+} from "lucide-react";
+import {
+  seed,
+  date,
+  metrics,
+  progress,
+  risks,
+  briefing,
+  csv,
+  owners,
+  stages,
+  statuses,
+  workTypes,
+  capacity,
+  type Data,
+  type Client,
+  type Task,
+} from "./model";
+import "./style.css";
+const fields: Record<string, string> = {
+  name: "Nome",
+  owner: "Responsável",
+  stage: "Etapa",
+  milestone: "Marco",
+  renewal: "Data de renovação",
+  risk: "Risco",
+  notes: "Observações",
+  title: "Título",
+  client: "Cliente vinculado",
+  due: "Prazo",
+  priority: "Prioridade",
+  status: "Situação",
+  dependency: "Pré-requisito",
+  classification: "Classificação",
+  kind: "Tipo de tarefa",
+  resolution: "Resolução",
+};
+function App() {
+  const [loaded] = useState(() =>
+    loadWorkspace({ getItem: (key) => window.localStorage.getItem(key) }),
+  );
+  const [d, setD] = useState<Data>(loaded.data);
+  const [page, setPage] = useState<Page>("Core");
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState("All");
+  const [workType, setWorkType] = useState("All");
+  const [ownerFilter, setOwnerFilter] = useState("All");
+  const [limit, setLimit] = useState(24);
+  const [kanban, setKanban] = useState(false);
+  const [edit, setEdit] = useState<{
+    kind: "client" | "task";
+    value: Client | Task;
+  } | null>(null);
+  const [notice, setNotice] = useState(loaded.warning);
+  const [guide, setGuide] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [reset, setReset] = useState(false);
+  const [operatingDate, setOperatingDate] = useState(() => date());
+  const [level, setLevel] = useState<Level>(1);
+  useEffect(() => {
+    if (!mobile) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobile(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [mobile]);
+  useEffect(() => {
+    const refresh = () => setOperatingDate(date());
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  const report = useMemo(() => evaluate(d, operatingDate), [d, operatingDate]);
+  const executive =
+    briefing(d) +
+    "\n\nAVALIAÇÃO DOS NÚCLEOS\n" +
+    intelligenceBriefing(report, level);
+  const m = metrics(d);
+  const ranking = new Map(
+    report.ranked.map((item) => [item.task.id, item.score]),
+  );
+  const alerts = risks(d).sort(
+    (a, b) => (ranking.get(b.target) ?? 0) - (ranking.get(a.target) ?? 0),
+  );
+  const activity = d.activity
+    .map(localizeLegacyAudit)
+    .filter((line) => searchKey(line).includes(searchKey(q)));
+  function save(next: Data, replace = false) {
+    try {
+      persistWorkspace(localStorage, d, next, replace);
+      setD(next);
+      return true;
+    } catch (error) {
+      setNotice(
+        error instanceof Error && error.name !== "QuotaExceededError"
+          ? error.message
+          : "Armazenamento indisponível. Exporte uma cópia dos dados.",
+      );
+      return false;
+    }
+  }
+  function commitIntervention(before: Data, after: Data) {
+    if (before !== d) return false;
+    persistWorkspace(localStorage, before, after);
+    setD(after);
+    return true;
+  }
+  function navigate(p: Page) {
+    setPage(p);
+    setQ("");
+    setFilter("All");
+    setWorkType("All");
+    setOwnerFilter("All");
+    setLimit(24);
+    setMobile(false);
+  }
+  function openTask(t: Task) {
+    setEdit({
+      kind: "task",
+      value: {
+        ...t,
+        kind: t.kind || "Onboarding",
+        resolution: t.resolution || "",
+      },
+    });
+  }
+  function openClient(c: Client) {
+    setEdit({ kind: "client", value: { ...c } });
+  }
+  function jump(kind: string, id: string) {
+    navigate(kind === "task" ? "Nexus" : "Atlas");
+    if (kind === "task") {
+      const t = d.tasks.find((t) => t.id === id);
+      if (t) openTask(t);
+    } else {
+      const c = d.clients.find((c) => c.id === id);
+      if (c) openClient(c);
+    }
+  }
+  function download(name: string, content: string, type: string) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!edit) return;
+    try {
+      const next =
+        edit.kind === "task"
+          ? saveTask(d, edit.value as Task, operatingDate)
+          : saveClient(d, edit.value as Client);
+      if (save(next)) {
+        setEdit(null);
+        setNotice("Alterações salvas.");
+      }
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível salvar as alterações.",
+      );
+    }
+  }
+  const tasks = d.tasks.filter(
+    (t) =>
+      searchKey(
+        t.title +
+          " " +
+          t.owner +
+          " " +
+          d.clients.find((c) => c.id === t.client)?.name,
+      ).includes(searchKey(q)) &&
+      (filter === "All" || t.status === filter) &&
+      (workType === "All" || (t.kind || "Onboarding") === workType) &&
+      (ownerFilter === "All" || t.owner === ownerFilter),
+  );
+  const clients = d.clients.filter(
+    (c) =>
+      searchKey(c.name + " " + c.owner).includes(searchKey(q)) &&
+      (filter === "All" || c.stage === filter),
+  );
+  const visibleTasks = tasks.slice(0, limit),
+    visibleClients = clients.slice(0, limit);
+  const demo = d.tasks.find((t) => t.id === "t0"),
+    block = d.tasks.find((t) => t.id === "t1");
+  return (
+    <div className="shell">
+      <Navigation
+        page={page}
+        mobile={mobile}
+        navigate={navigate}
+        alertCount={alerts.length}
+      />
+      <div className="main">
+        <header>
+          <div className="breadcrumb">
+            <button
+              className="mobile-menu"
+              aria-label="Abrir menu"
+              aria-expanded={mobile}
+              aria-controls="workspace-navigation"
+              onClick={() => setMobile(!mobile)}
+            >
+              <Menu size={20} />
+            </button>
+            Operação <ChevronRight size={13} />
+            <strong>{pageNames[page]}</strong>
+          </div>
+          <span className="demo-pill">
+            <span className="dot" /> DADOS DE DEMONSTRAÇÃO
+          </span>
+        </header>
+        <main>
+          <div className="page-heading">
+            <div>
+              <div className="eyebrow">
+                LAZARUS {pageNames[page]?.toLocaleUpperCase("pt-BR")}{" "}
+                <span>/ UL-001</span>
+              </div>
+              <h1>
+                {page === "Core"
+                  ? "Painel de operações"
+                  : page === "Intelligence"
+                    ? "Inteligência operacional"
+                    : page === "Atlas"
+                      ? "Carteira de clientes"
+                      : page === "Nexus"
+                        ? "Tarefas operacionais"
+                        : page === "Sentinel"
+                          ? "Riscos operacionais"
+                          : page === "Oracle"
+                            ? "Resumo diário da operação"
+                            : page === "History"
+                              ? "Histórico de decisões"
+                              : page === "About"
+                                ? "Sobre o Lazarus UL-001"
+                                : "Dados e configurações"}
+              </h1>
+              <p>
+                {page === "Core"
+                  ? "Acompanhe tarefas, prazos e pontos de atenção."
+                  : page === "Intelligence"
+                    ? "Revise os indicadores dos núcleos e as propostas de intervenção."
+                    : page === "Atlas"
+                      ? "Acompanhe implantação, marcos e renovações."
+                      : page === "Nexus"
+                        ? "Organize responsáveis, prazos e dependências."
+                        : page === "Sentinel"
+                          ? "Alertas calculados com os dados da operação."
+                          : page === "Oracle"
+                            ? "Prioridades, prazos e acompanhamento de clientes."
+                            : page === "History"
+                              ? "Consulte responsáveis, decisões e resultados."
+                              : page === "About"
+                                ? "A origem e os princípios do sistema."
+                                : "Exporte, restaure ou redefina os dados desta operação."}
+              </p>
+            </div>
+            {page === "Core" ? (
+              <button className="button" onClick={() => navigate("Oracle")}>
+                <Sparkles size={16} />
+                Resumo diário
+                <ArrowUpRight size={16} />
+              </button>
+            ) : page === "Atlas" || page === "Nexus" ? (
+              <button
+                className="button primary"
+                onClick={() =>
+                  setEdit(
+                    page === "Atlas"
+                      ? {
+                          kind: "client",
+                          value: {
+                            id: crypto.randomUUID(),
+                            name: "",
+                            owner: owners[0],
+                            stage: "New",
+                            milestone: "",
+                            renewal: date(90),
+                            risk: "Low",
+                            notes: "",
+                          },
+                        }
+                      : {
+                          kind: "task",
+                          value: {
+                            id: crypto.randomUUID(),
+                            title: "",
+                            owner: "",
+                            client: d.clients[0]?.id || "",
+                            due: date(1),
+                            priority: "Medium",
+                            status: "Pending",
+                            dependency: "",
+                            classification: "Internal",
+                            kind: "Onboarding",
+                            resolution: "",
+                          },
+                        },
+                  )
+                }
+              >
+                <Plus size={16} />
+                {page === "Atlas" ? "Novo cliente" : "Nova tarefa"}
+              </button>
+            ) : null}
+          </div>
+          {demo && block && (page === "Core" || guide) && (
+            <section className="guide-banner">
+              <div className="guide-icon">
+                <Command size={20} />
+              </div>
+              <div>
+                <strong>Demonstração guiada</strong>
+                <p>
+                  Resolva uma tarefa de implantação vencida, do diagnóstico ao
+                  registro da conclusão.
+                </p>
+              </div>
+              <button onClick={() => setGuide(!guide)} className="button">
+                {guide ? "Ocultar guia" : "Iniciar demonstração"}
+                <ArrowUpRight size={16} />
+              </button>
+            </section>
+          )}
+          {guide && (
+            <section className="panel guide">
+              <h3>Fluxo guiado · Skybound Trampoline Park</h3>
+              <ol>
+                <li className={demo?.due && demo.due < date() ? "done" : ""}>
+                  Identifique a tarefa de implantação vencida.{" "}
+                  <button onClick={() => jump("task", "t0")}>
+                    Abrir tarefa
+                  </button>
+                </li>
+                <li>
+                  Confira a causa e a ação recomendada.{" "}
+                  <button onClick={() => navigate("Sentinel")}>
+                    Ver riscos
+                  </button>
+                </li>
+                <li className={demo?.owner ? "done" : ""}>
+                  Defina um responsável e salve.
+                </li>
+                <li className={block?.status === "Completed" ? "done" : ""}>
+                  Conclua “Aprovar materiais da marca”.{" "}
+                  <button onClick={() => jump("task", "t1")}>
+                    Abrir pré-requisito
+                  </button>
+                </li>
+                <li className={demo?.status === "Completed" ? "done" : ""}>
+                  Conclua a tarefa e registre a resolução.{" "}
+                  <button onClick={() => jump("task", "t0")}>
+                    Voltar à tarefa
+                  </button>
+                </li>
+                <li>
+                  Acompanhe o progresso: <b>{progress(d, "c0")}%</b> · tarefas
+                  em aberto: <b>{m.open}</b> · vencidas: <b>{m.overdue}</b>.{" "}
+                  <button onClick={() => navigate("Core")}>Ver painel</button>
+                </li>
+              </ol>
+            </section>
+          )}
+          {page === "Core" && (
+            <>
+              {d.clients.length < 300 && (
+                <div className="rule-note">
+                  Para carregar os dados de demonstração, exporte uma cópia e
+                  use Redefinir demonstração em Dados e configurações.
+                </div>
+              )}
+              <div className="stats">
+                {[
+                  [
+                    "Clientes ativos",
+                    m.active,
+                    "de " + number(d.clients.length) + " clientes cadastrados",
+                  ],
+                  ["Tarefas em aberto", m.open, "Em toda a equipe"],
+                  ["Tarefas vencidas", m.overdue, "Precisam de atenção"],
+                  ["Próximos prazos", m.upcoming, "Vencem nos próximos 7 dias"],
+                ].map(([label, n, sub], i) => (
+                  <button
+                    className="stat"
+                    key={label}
+                    onClick={() =>
+                      navigate(
+                        i === 0 ? "Atlas" : i === 2 ? "Sentinel" : "Nexus",
+                      )
+                    }
+                  >
+                    <div>
+                      {label}
+                      <ArrowUpRight size={16} />
+                    </div>
+                    <strong className={i === 2 ? "amber" : ""}>
+                      {number(Number(n))}
+                    </strong>
+                    <small>{sub}</small>
+                  </button>
+                ))}
+              </div>
+              <div className="dashboard-grid">
+                <section className="panel">
+                  <div className="panel-heading">
+                    <h2>
+                      <span className="amber-dot" />
+                      Prioridades{" "}
+                      <span className="badge">
+                        {alerts.filter((a) => a.severity === "High").length}
+                      </span>
+                    </h2>
+                    <button onClick={() => navigate("Sentinel")}>
+                      Ver central de riscos <ArrowUpRight size={14} />
+                    </button>
+                  </div>
+                  {alerts
+                    .filter((a) => a.severity === "High")
+                    .slice(0, 3)
+                    .map((a) => (
+                      <button
+                        className="alert-row"
+                        key={a.id}
+                        onClick={() => jump(a.kind, a.target)}
+                      >
+                        <span className="risk-icon">
+                          <ShieldAlert size={18} />
+                        </span>
+                        <div>
+                          <strong>{a.title}</strong>
+                          <p>{a.cause}</p>
+                          <small>{a.action}</small>
+                        </div>
+                        <ChevronRight size={16} />
+                      </button>
+                    ))}
+                </section>
+                <section className="panel health">
+                  <div className="panel-heading">
+                    <h2>Saúde dos clientes</h2>
+                    <Users size={17} />
+                  </div>
+                  <div className="health-number">
+                    {d.clients.filter((c) => c.risk === "High").length}
+                    <span>clientes com risco alto registrado</span>
+                  </div>
+                  {["Onboarding", "Active", "Renewal", "At Risk"].map((s) => (
+                    <div className="health-row" key={pt(s)}>
+                      <span>{pt(s)}</span>
+                      <div className="bar">
+                        <i
+                          style={{
+                            width:
+                              (100 *
+                                d.clients.filter((c) => c.stage === s).length) /
+                                d.clients.length +
+                              "%",
+                          }}
+                        />
+                      </div>
+                      <b>{d.clients.filter((c) => c.stage === s).length}</b>
+                    </div>
+                  ))}
+                  <div className="health-foot">
+                    Progresso da implantação{" "}
+                    <strong>
+                      {Math.round(
+                        d.clients
+                          .filter((c) => c.stage === "Onboarding")
+                          .reduce((n, c) => n + progress(d, c.id), 0) /
+                          Math.max(
+                            1,
+                            d.clients.filter((c) => c.stage === "Onboarding")
+                              .length,
+                          ),
+                      )}
+                      %
+                    </strong>
+                  </div>
+                </section>
+                <section className="panel">
+                  <div className="panel-heading">
+                    <h2>Prazos em aberto</h2>
+                    <button onClick={() => navigate("Nexus")}>
+                      Todas as tarefas <ArrowUpRight size={14} />
+                    </button>
+                  </div>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>ENTREGA</th>
+                          <th>RESPONSÁVEL</th>
+                          <th>PRAZO</th>
+                          <th>SITUAÇÃO</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {d.tasks
+                          .filter((t) => t.status !== "Completed")
+                          .sort((a, b) => a.due.localeCompare(b.due))
+                          .slice(0, 5)
+                          .map((t) => (
+                            <tr
+                              key={t.id}
+                              onClick={() => openTask(t)}
+                              tabIndex={0}
+                              onKeyDown={(e) =>
+                                e.key === "Enter" && openTask(t)
+                              }
+                            >
+                              <td>
+                                <strong>{t.title}</strong>
+                                <small>
+                                  {
+                                    d.clients.find((c) => c.id === t.client)
+                                      ?.name
+                                  }
+                                </small>
+                                {t.dependency && (
+                                  <small className="dependency-label">
+                                    Depende de:{" "}
+                                    {
+                                      d.tasks.find((x) => x.id === t.dependency)
+                                        ?.title
+                                    }{" "}
+                                    ·{" "}
+                                    {pt(
+                                      d.tasks.find((x) => x.id === t.dependency)
+                                        ?.status ?? "",
+                                    )}
+                                  </small>
+                                )}
+                              </td>
+                              <td>
+                                <span className="avatar tiny">
+                                  {t.owner
+                                    ? t.owner
+                                        .split(" ")
+                                        .map((s) => s[0])
+                                        .join("")
+                                    : "—"}
+                                </span>
+                                <span className="owner-name">
+                                  {t.owner || "Sem responsável"}
+                                </span>
+                              </td>
+                              <td className={t.due < date() ? "amber" : ""}>
+                                {dateLabel(t.due)}
+                              </td>
+                              <td>
+                                <span
+                                  className={
+                                    "badge " +
+                                    t.status.toLowerCase().replace(" ", "-")
+                                  }
+                                >
+                                  {pt(t.status)}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+                <section className="panel">
+                  <div className="panel-heading">
+                    <h2>Carga da equipe</h2>
+                    <span className="muted">
+                      15 pessoas · capacidade de {capacity} por pessoa
+                    </span>
+                  </div>
+                  {owners.map((o, i) => {
+                    const n = d.tasks.filter(
+                      (t) => t.owner === o && t.status !== "Completed",
+                    ).length;
+                    return (
+                      <div className="workload" key={o}>
+                        <span className={"avatar color" + i}>
+                          {o
+                            .split(" ")
+                            .map((s) => s[0])
+                            .join("")}
+                        </span>
+                        <div>
+                          <strong>{o}</strong>
+                          <div className="bar">
+                            <i
+                              style={{
+                                width:
+                                  Math.min(100, (n / capacity) * 100) + "%",
+                              }}
+                            />
+                          </div>
+                        </div>
+                        <b className={n > capacity ? "amber" : ""}>
+                          {n}/{capacity}
+                          {n > capacity ? " · Acima da capacidade" : ""}
+                        </b>
+                      </div>
+                    );
+                  })}
+                </section>
+              </div>
+              <section className="panel activity">
+                <div className="panel-heading">
+                  <h2>
+                    <Activity size={17} /> Atividade recente
+                  </h2>
+                  <button onClick={() => navigate("History")}>
+                    Ver histórico completo <ArrowUpRight size={14} />
+                  </button>
+                </div>
+                {d.activity
+                  .slice(0, 4)
+                  .map(localizeLegacyAudit)
+                  .map((a, i) => (
+                    <p key={i}>
+                      <span className="dot" />
+                      {a}
+                    </p>
+                  ))}
+              </section>
+            </>
+          )}
+          {(page === "Atlas" || page === "Nexus") && (
+            <>
+              <div className="toolbar">
+                <label className="search">
+                  <Search size={17} />
+                  <input
+                    aria-label="Buscar registros"
+                    placeholder={
+                      page === "Atlas" ? "Buscar clientes…" : "Buscar tarefas…"
+                    }
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                  />
+                </label>
+                <select
+                  aria-label="Filtrar registros"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                >
+                  {["All", ...(page === "Atlas" ? stages : statuses)].map(
+                    (x) => (
+                      <option key={x} value={x}>
+                        {pt(x)}
+                      </option>
+                    ),
+                  )}
+                </select>
+                {page === "Nexus" && (
+                  <>
+                    <select
+                      aria-label="Filtrar por tipo"
+                      value={workType}
+                      onChange={(e) => {
+                        setWorkType(e.target.value);
+                        setLimit(24);
+                      }}
+                    >
+                      {["All", ...workTypes].map((x) => (
+                        <option key={x} value={x}>
+                          {pt(x)}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Filtrar por responsável"
+                      value={ownerFilter}
+                      onChange={(e) => {
+                        setOwnerFilter(e.target.value);
+                        setLimit(24);
+                      }}
+                    >
+                      <option value="All">Todos os responsáveis</option>
+                      <option value="">Sem responsável</option>
+                      {owners.map((o) => (
+                        <option key={o}>{o}</option>
+                      ))}
+                    </select>
+                  </>
+                )}
+                {page === "Nexus" && (
+                  <button className="button" onClick={() => setKanban(!kanban)}>
+                    {kanban ? "Exibir lista" : "Exibir quadro"}
+                  </button>
+                )}
+                <button
+                  className="button"
+                  onClick={() =>
+                    download(
+                      page.toLowerCase() + ".csv",
+                      csv(page === "Atlas" ? d.clients : d.tasks),
+                      "text/csv",
+                    )
+                  }
+                >
+                  <Download size={15} />
+                  Exportar CSV
+                </button>
+              </div>
+              {page === "Atlas" ? (
+                <div className="client-grid">
+                  {visibleClients.map((c) => (
+                    <button
+                      className="panel client-card"
+                      key={c.id}
+                      onClick={() => openClient(c)}
+                    >
+                      <div className="client-top">
+                        <span className="company-icon">
+                          {c.name.slice(0, 2).toUpperCase()}
+                        </span>
+                        <span className="badge">{pt(c.stage)}</span>
+                      </div>
+                      <h2>{c.name}</h2>
+                      <p>{c.owner}</p>
+                      <div className="client-progress">
+                        <span>Progresso da implantação</span>
+                        <b>{progress(d, c.id)}%</b>
+                      </div>
+                      <div className="bar">
+                        <i style={{ width: progress(d, c.id) + "%" }} />
+                      </div>
+                      <dl>
+                        <dt>Próximo marco</dt>
+                        <dd>{c.milestone || "Não definido"}</dd>
+                        <dt>Renovação</dt>
+                        <dd>
+                          {dateLabel(c.renewal)}{" "}
+                          <span
+                            className={c.risk === "High" ? "amber" : "green"}
+                          >
+                            {" "}
+                            · Risco {pt(c.risk).toLocaleLowerCase("pt-BR")}
+                          </span>
+                        </dd>
+                      </dl>
+                      <small>
+                        Registro fictício <ArrowUpRight size={13} />
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              ) : kanban ? (
+                <div className="kanban">
+                  {statuses.map((s) => (
+                    <section className="kanban-column" key={pt(s)}>
+                      <h3>
+                        {pt(s)}{" "}
+                        <span className="badge">
+                          {tasks.filter((t) => t.status === s).length}
+                        </span>
+                      </h3>
+                      {visibleTasks
+                        .filter((t) => t.status === s)
+                        .map((t) => (
+                          <button
+                            className="task-card"
+                            onClick={() => openTask(t)}
+                            key={t.id}
+                          >
+                            <span
+                              className={
+                                "badge priority-" + t.priority.toLowerCase()
+                              }
+                            >
+                              Prioridade{" "}
+                              {pt(t.priority).toLocaleLowerCase("pt-BR")}
+                            </span>
+                            <h3>{t.title}</h3>
+                            <p>
+                              {d.clients.find((c) => c.id === t.client)?.name}
+                            </p>
+                            <small>
+                              {t.owner || "Sem responsável"} ·{" "}
+                              {dateLabel(t.due)}
+                            </small>
+                          </button>
+                        ))}
+                    </section>
+                  ))}
+                </div>
+              ) : (
+                <section className="panel table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>TAREFA / CLIENTE</th>
+                        <th>RESPONSÁVEL</th>
+                        <th>PRAZO</th>
+                        <th>PRIORIDADE</th>
+                        <th>SITUAÇÃO</th>
+                        <th>TIPO</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleTasks.map((t) => (
+                        <tr
+                          key={t.id}
+                          tabIndex={0}
+                          onKeyDown={(e) => e.key === "Enter" && openTask(t)}
+                          onClick={() => openTask(t)}
+                        >
+                          <td>
+                            <strong>{t.title}</strong>
+                            <small>
+                              {d.clients.find((c) => c.id === t.client)?.name}
+                            </small>
+                            {t.dependency && (
+                              <small className="dependency-label">
+                                Depende de:{" "}
+                                {
+                                  d.tasks.find((x) => x.id === t.dependency)
+                                    ?.title
+                                }{" "}
+                                ·{" "}
+                                {pt(
+                                  d.tasks.find((x) => x.id === t.dependency)
+                                    ?.status ?? "",
+                                )}
+                              </small>
+                            )}
+                          </td>
+                          <td>
+                            <span
+                              className={
+                                t.owner
+                                  ? "owner-label"
+                                  : "owner-label unassigned"
+                              }
+                            >
+                              {t.owner || "Sem responsável"}
+                            </span>
+                          </td>
+                          <td
+                            className={
+                              t.due < date() && t.status !== "Completed"
+                                ? "amber"
+                                : ""
+                            }
+                          >
+                            {dateLabel(t.due)}
+                          </td>
+                          <td>
+                            <span
+                              className={
+                                "badge priority-" + t.priority.toLowerCase()
+                              }
+                            >
+                              {pt(t.priority)}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className={
+                                "badge status-" +
+                                t.status.toLowerCase().replace(" ", "-")
+                              }
+                            >
+                              {pt(t.status)}
+                            </span>
+                          </td>
+                          <td>
+                            {pt(t.kind || "Onboarding")}
+                            <small>{pt(t.classification)}</small>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
+              )}
+              <div className="toolbar pagination">
+                <span>
+                  Exibindo{" "}
+                  {Math.min(limit, (page === "Atlas" ? clients : tasks).length)}{" "}
+                  de {(page === "Atlas" ? clients : tasks).length} registros
+                  encontrados
+                </span>
+                {(page === "Atlas" ? clients : tasks).length > limit && (
+                  <button
+                    className="button"
+                    onClick={() => setLimit(limit + 24)}
+                  >
+                    Mostrar mais 24
+                  </button>
+                )}
+              </div>
+              {(page === "Atlas" ? clients : tasks).length === 0 && (
+                <p className="empty">
+                  Nenhum registro encontrado. Ajuste a busca ou o filtro.
+                </p>
+              )}
+            </>
+          )}
+          {page === "Intelligence" && (
+            <IntelligencePanel
+              data={d}
+              report={report}
+              level={level}
+              setLevel={setLevel}
+              commit={commitIntervention}
+              openTask={(id) => jump("task", id)}
+            />
+          )}
+          {page === "Sentinel" && (
+            <>
+              <div className="rule-note">
+                <ShieldAlert size={18} /> {alerts.length} alertas ativos
+                calculados com os dados atuais.
+              </div>
+              <div className="risk-grid">
+                {alerts.slice(0, limit).map((a) => (
+                  <section
+                    className={
+                      "panel risk-card severity-" + a.severity.toLowerCase()
+                    }
+                    key={a.id}
+                  >
+                    <div>
+                      <span
+                        className={
+                          "badge " + (a.severity === "High" ? "blocked" : "")
+                        }
+                      >
+                        Prioridade {pt(a.severity).toLocaleLowerCase("pt-BR")}
+                      </span>
+                      <ShieldAlert size={19} />
+                    </div>
+                    <h2>{a.title}</h2>
+                    <p>{a.cause}</p>
+                    <div className="recommendation">
+                      <small>AÇÃO RECOMENDADA</small>
+                      <p>{a.action}</p>
+                    </div>
+                    <button
+                      className="button"
+                      onClick={() => jump(a.kind, a.target)}
+                    >
+                      {a.kind === "task" ? "Abrir tarefa" : "Abrir cliente"}
+                      <ArrowUpRight size={15} />
+                    </button>
+                  </section>
+                ))}
+              </div>
+              {alerts.length > limit && (
+                <button className="button" onClick={() => setLimit(limit + 24)}>
+                  Mostrar mais riscos ({alerts.length - limit} restantes)
+                </button>
+              )}
+              {!alerts.length && <p>Nenhum risco operacional ativo.</p>}
+            </>
+          )}
+          {page === "Oracle" && (
+            <section className="panel briefing">
+              <div className="panel-heading">
+                <h2>
+                  <Sparkles size={18} /> Resumo operacional
+                </h2>
+                <button
+                  className="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(executive);
+                      setNotice("Resumo copiado.");
+                    } catch {
+                      setNotice(
+                        "Área de transferência indisponível. Selecione e copie o texto do resumo.",
+                      );
+                    }
+                  }}
+                >
+                  Copiar resumo
+                </button>
+              </div>
+              <pre>{executive}</pre>
+            </section>
+          )}
+          {page === "History" && (
+            <section className="panel history">
+              <div className="panel-heading">
+                <h2>Trilha de decisões · {d.activity.length} eventos</h2>
+                <button
+                  className="button"
+                  onClick={() =>
+                    download(
+                      "activity.csv",
+                      csv(
+                        d.activity.map((event) => ({
+                          registro: localizeLegacyAudit(event),
+                        })),
+                      ),
+                      "text/csv",
+                    )
+                  }
+                >
+                  Exportar histórico em CSV
+                </button>
+              </div>
+              <label className="search">
+                <Search size={17} />
+                <input
+                  aria-label="Buscar atividade"
+                  placeholder="Buscar cliente, tarefa, responsável ou resolução…"
+                  value={q}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setLimit(24);
+                  }}
+                />
+              </label>
+              {activity.slice(0, limit).map((a, i) => (
+                <p key={i}>{a}</p>
+              ))}
+              {activity.length > limit && (
+                <button className="button" onClick={() => setLimit(limit + 24)}>
+                  Mostrar mais eventos
+                </button>
+              )}
+            </section>
+          )}
+          {page === "About" && <About />}
+          {page === "Settings" && (
+            <section className="panel settings">
+              <h2>Exportação e restauração</h2>
+              <p>
+                Os dados de demonstração são fictícios. Exporte uma cópia antes
+                de limpar o armazenamento deste navegador.
+              </p>
+              <div className="toolbar">
+                <button
+                  className="button"
+                  onClick={() =>
+                    download(
+                      "lazarus-backup.json",
+                      JSON.stringify(d, null, 2),
+                      "application/json",
+                    )
+                  }
+                >
+                  <Download size={16} />
+                  Exportar cópia JSON
+                </button>
+                <label className="button">
+                  <Upload size={16} />
+                  Restaurar JSON
+                  <input
+                    aria-label="Restaurar cópia JSON"
+                    type="file"
+                    accept="application/json"
+                    hidden
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        const data = JSON.parse(await f.text());
+                        if (!validateBackup(data)) throw Error();
+                        if (save(normalizeDemoText(data), true))
+                          setNotice("Cópia restaurada.");
+                      } catch {
+                        setNotice(
+                          "Cópia inválida. Os registros existentes foram preservados.",
+                        );
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <button
+                  className="button"
+                  onClick={() =>
+                    download("clients.csv", csv(d.clients), "text/csv")
+                  }
+                >
+                  Clientes em CSV
+                </button>
+                <button
+                  className="button"
+                  onClick={() =>
+                    download("tasks.csv", csv(d.tasks), "text/csv")
+                  }
+                >
+                  Tarefas em CSV
+                </button>
+              </div>
+              <h2>Reiniciar a demonstração</h2>
+              <p>
+                A redefinição substitui todos os registros locais por 320
+                unidades fictícias, 15 integrantes e 120 tarefas. Os prazos são
+                recalculados a partir da data de hoje.
+              </p>
+              <button className="button danger" onClick={() => setReset(true)}>
+                <RotateCcw size={16} />
+                Redefinir demonstração
+              </button>
+              <h2>Awakening 0.2.0 · UL-001</h2>
+              <p>
+                Aplicação demonstrativa com dados locais. Consulte a
+                documentação para importar o CSV no Airtable.
+              </p>
+            </section>
+          )}
+          <footer>
+            <span>
+              LAZARUS UL-001 <b>/ AWAKENING 0.2.0</b>
+            </span>
+            <span>
+              <span className="dot" /> Dados fictícios · Armazenamento local
+            </span>
+          </footer>
+        </main>
+      </div>
+      {notice && (
+        <div className="toast" role="status">
+          {notice}
+          <button aria-label="Dispensar aviso" onClick={() => setNotice("")}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      {reset && (
+        <div className="overlay">
+          <section
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmar redefinição"
+          >
+            <h2>Redefinir os dados de demonstração?</h2>
+            <p>
+              Esta ação substitui os clientes e as tarefas deste navegador.
+              Exporte uma cópia para conservar seus dados.
+            </p>
+            <div className="toolbar">
+              <button className="button" onClick={() => setReset(false)}>
+                Cancelar
+              </button>
+              <button
+                className="button danger"
+                onClick={() => {
+                  if (save(seed(), true)) {
+                    setReset(false);
+                    setGuide(true);
+                    navigate("Core");
+                    setNotice("Demonstração restaurada.");
+                  }
+                }}
+              >
+                Confirmar redefinição
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {edit && (
+        <div className="overlay">
+          <form
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              edit.kind === "task" ? "Editar tarefa" : "Editar cliente"
+            }
+            onSubmit={submit}
+          >
+            <div className="panel-heading">
+              <h2>
+                {edit.kind === "task"
+                  ? "Detalhes da tarefa"
+                  : "Detalhes do cliente"}
+              </h2>
+              <button
+                type="button"
+                aria-label="Fechar formulário"
+                onClick={() => setEdit(null)}
+              >
+                <X />
+              </button>
+            </div>
+            <p className="muted">
+              As alterações são salvas neste navegador. Para concluir uma tarefa
+              vencida, registre a resolução.
+            </p>
+            {edit.kind === "task" && (
+              <p className="capacity-note">
+                {(edit.value as Task).owner || "Sem responsável"} ·{" "}
+                {
+                  d.tasks.filter(
+                    (t) =>
+                      t.owner === (edit.value as Task).owner &&
+                      t.status !== "Completed" &&
+                      t.id !== edit.value.id,
+                  ).length
+                }{" "}
+                outras tarefas em aberto · capacidade planejada {capacity}.
+                Confira a capacidade antes de atribuir.
+              </p>
+            )}
+            {Object.entries(edit.value)
+              .filter(([k]) => k !== "id")
+              .map(([field, value]) => {
+                const opts: Record<string, string[]> = {
+                  kind: workTypes,
+                  owner: ["", ...owners],
+                  stage: stages,
+                  status: statuses,
+                  priority: ["Low", "Medium", "High"],
+                  risk: ["Low", "Medium", "High"],
+                  classification: ["Internal", "External"],
+                };
+                const update = (v: string) =>
+                  setEdit({ ...edit, value: { ...edit.value, [field]: v } });
+                return (
+                  <label className="field" key={field}>
+                    {fields[field]}
+                    {field === "client" ? (
+                      <select
+                        aria-label="Cliente vinculado"
+                        value={value}
+                        onChange={(e) => update(e.target.value)}
+                      >
+                        {d.clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : field === "dependency" ? (
+                      <select
+                        aria-label="Pré-requisito"
+                        value={value}
+                        onChange={(e) => update(e.target.value)}
+                      >
+                        <option value="">Nenhum</option>
+                        {d.tasks
+                          .filter((t) => t.id !== edit.value.id)
+                          .map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.title} ·{" "}
+                              {d.clients.find((c) => c.id === t.client)?.name} (
+                              {pt(t.status)})
+                            </option>
+                          ))}
+                      </select>
+                    ) : opts[field] ? (
+                      <select
+                        aria-label={fields[field]}
+                        value={value}
+                        onChange={(e) => update(e.target.value)}
+                      >
+                        {opts[field].map((v) => (
+                          <option key={v} value={v}>
+                            {v ? pt(v) : "Sem responsável"}
+                          </option>
+                        ))}
+                      </select>
+                    ) : field === "notes" || field === "resolution" ? (
+                      <textarea
+                        aria-label={fields[field]}
+                        value={value}
+                        onChange={(e) => update(e.target.value)}
+                      />
+                    ) : (
+                      <input
+                        aria-label={fields[field]}
+                        required={["title", "name", "due", "renewal"].includes(
+                          field,
+                        )}
+                        type={
+                          field === "due" || field === "renewal"
+                            ? "date"
+                            : "text"
+                        }
+                        value={value}
+                        onChange={(e) => update(e.target.value)}
+                      />
+                    )}
+                  </label>
+                );
+              })}
+            {edit.kind === "client" && (
+              <>
+                <p>
+                  Progresso calculado da implantação:{" "}
+                  {progress(d, edit.value.id)}%
+                </p>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    const name = (edit.value as Client).name;
+                    setEdit(null);
+                    navigate("Nexus");
+                    setQ(name);
+                  }}
+                >
+                  Ver tarefas do cliente
+                </button>
+              </>
+            )}
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="button"
+                onClick={() => setEdit(null)}
+              >
+                Cancelar
+              </button>
+              <button type="submit" className="button primary">
+                <Check size={16} />
+                Salvar alterações
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

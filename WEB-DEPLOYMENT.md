@@ -1,6 +1,6 @@
 # Lazarus UL-001 · Publicação web
 
-A versão atual é Genesis 0.1.0. O Vite gera um site estático. A aplicação funciona em HTTPS sem backend, banco de dados, chaves de API ou variáveis de ambiente.
+A versão atual é Awakening 0.2.0. O Vite gera um site estático. A aplicação funciona em HTTPS sem backend, banco de dados, chaves de API ou variáveis de ambiente.
 
 ## Vercel pelo navegador
 
@@ -14,10 +14,10 @@ Se preferir publicar diretamente sem importar o GitHub, extraia o ZIP de código
 
 ## Revisão no celular
 
-1. Abra **Overview**, **Clients**, **Tasks** e **About** pelo menu. O About atribui a implantação em 17 computadores ao Projeto Nexus.
-2. Em **Core Intelligence**, abra os relatórios dos sete núcleos. Selecione **Approaching deadlines only** e localize a tarefa da Lucky Lane Bowling Center com quatro dias restantes.
-3. Selecione **Level 2 · Prepare for approval**, prepare a atribuição e confirme em **Approve assignment**. Confira a comparação de risco e o registro em **Activity history** após recarregar.
-4. Use **Data & settings → Reset Demo Data** para repetir o cenário. Essa ação substitui os registros locais. Use o backup JSON antes de redefinir se quiser conservar seus ajustes.
+1. Abra **Visão geral**, **Clientes**, **Tarefas** e **Sobre** pelo menu. A seção Sobre atribui a implantação em 17 computadores ao Projeto Nexus.
+2. Em **Central de inteligência**, abra os relatórios dos sete núcleos. Selecione **Somente prazos próximos** e localize a tarefa da Lucky Lane Bowling Center com quatro dias restantes.
+3. Selecione **Nível 2 · Preparar para aprovação**, prepare a atribuição e confirme em **Aprovar atribuição**. Confira a comparação de risco e o registro em **Histórico de atividades** após recarregar.
+4. Use **Dados e configurações → Redefinir demonstração** para repetir o cenário. Essa ação substitui os registros locais. Use o backup JSON antes de redefinir se quiser conservar seus ajustes.
 
 ## Limitações
 

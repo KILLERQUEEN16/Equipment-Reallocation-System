@@ -14,8 +14,8 @@ describe('distributed intelligence', () => {
     expect(handoff.severity).toBe('Critical');
     expect(handoff.blockers.map(task => task.id)).toEqual(['t1']);
     expect(handoff.client?.client.name).toBe('Skybound Trampoline Park');
-    expect(report.proposals.find(item=>item.taskId==='t0')?.rationale).toContain('Approve brand assets');
-    expect(intelligenceBriefing(report,0)).not.toContain('Assign Casey');
+    expect(report.proposals.find(item=>item.taskId==='t0')?.rationale).toContain('Aprovar materiais da marca');
+    expect(intelligenceBriefing(report,0)).not.toContain('Atribua a Casey');
   });
 
   it('accounts for due-date contention and excludes owners at capacity', () => {
@@ -36,18 +36,18 @@ describe('distributed intelligence', () => {
     const proposal = evaluate(data).proposals.find(item=>item.taskId==='t6')!;
     expect(proposal.remaining).toBe(4);
     expect(proposal.from).toBe(owners[0]);
-    expect(()=>approveIntervention(data,proposal,1)).toThrow('Level 2');
+    expect(()=>approveIntervention(data,proposal,1)).toThrow('nível 2');
     const approved = approveIntervention(data,proposal,2);
     expect(JSON.stringify(data)).toBe(original);
     expect(approved.tasks.find(task=>task.id==='t6')).toEqual({...data.tasks[6],owner:proposal.owner});
-    expect(approved.activity[0]).toContain('AEGIS-05 | Operator approved');
+    expect(approved.activity[0]).toContain('AEGIS-05 | Aprovação registrada');
     const updated = evaluate(approved);
     expect(updated.ranked.find(item=>item.task.id==='t6')?.ownerLoad).toBeLessThan(capacity);
     expect(updated.proposals.some(item=>item.taskId==='t6')).toBe(false);
     expect(updated.ranked.find(item=>item.task.id==='t6')!.score).toBeLessThan(proposal.score);
     const changed = {...data,tasks:data.tasks.map(task=>task.id==='t6'?{...task,due:date(5)}:task)};
-    expect(()=>approveIntervention(changed,proposal,2)).toThrow('evidence changed');
-    expect(()=>approveIntervention(approved,proposal,2)).toThrow('evidence changed');
+    expect(()=>approveIntervention(changed,proposal,2)).toThrow('evidências mudaram');
+    expect(()=>approveIntervention(approved,proposal,2)).toThrow('evidências mudaram');
   });
 
   it('finds schedule conflicts and rejects cyclic or malformed backups', () => {

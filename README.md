@@ -1,5 +1,9 @@
 # Lazarus Operations · UL-001
 
+**Awakening 0.2.0** é a versão atual, com interface em português brasileiro. Veja a [arquitetura, os limites e o funcionamento dos sete núcleos](ARCHITECTURE-AWAKENING.md), os [resultados dos testes](TEST_RESULTS.md) e o [procedimento de publicação](WEB-DEPLOYMENT.md). A referência `fallback/genesis-0.1.0` preserva a versão anterior.
+
+
+
 **Genesis 0.1.0** — Functional operations coordination prototype built with AI-assisted development. Every record is fictional demonstration data. No business outcomes or customer claims are implied.
 
 
