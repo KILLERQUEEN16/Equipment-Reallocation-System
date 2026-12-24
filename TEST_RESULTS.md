@@ -58,3 +58,9 @@ All 12 unit tests, 4 production-browser regressions, TypeScript and the producti
 - 16 testes unitários passaram. Os novos casos cobrem data operacional de São Paulo, dependências transitivas, reabertura incompatível, entradas inválidas e proteção contra sobrescrita de dados corrompidos ou alterados em outra aba.
 - 4 testes Playwright passaram no build de produção, com os seletores da interface em pt-BR. Abrangem persistência, aprovação, projeção de risco e auditoria, carteira, formulários, cópia JSON e redefinição da demonstração.
 - TypeScript e build Vite passaram. O HTML independente foi verificado em Chromium com perfil Pixel 7, incluindo navegação, página Sobre, relatórios e os sete núcleos. O acesso em um Android físico depende do endereço publicado.
+
+### Revisão de aceitação do Awakening
+
+- 20 testes unitários e 5 testes de produção com Playwright passaram, além de TypeScript e build.
+- As novas verificações cobrem os limites do filtro de prazo, os indicadores com o mesmo conjunto de tarefas, o resumo em modo de observação, a renovação concluída no ciclo correto e os contratos entre CHRONOS, SENTINEL, NEXUS e AEGIS.
+- No Chromium com perfil Pixel 7, o indicador de vencimento abriu o filtro correto. Uma recomendação foi aprovada e permaneceu no histórico após recarregar. O painel coube na largura móvel. O teste de teclado verificou foco contido no formulário e devolvido ao botão de origem após Escape.

@@ -63,6 +63,7 @@ export function atlas(
   clients: Client[],
   deadlines: ReturnType<typeof chronos>,
   today: string,
+  tasks: Task[] = [],
 ) {
   return new Map(
     clients.map((client) => {
@@ -73,15 +74,27 @@ export function atlas(
           (!item.task.kind || item.task.kind === "Onboarding"),
       ).length;
       const renewal = daysBetween(today, client.renewal);
-      const renewalWork = work.some(
-        (item) =>
-          item.task.kind === "Renewal" &&
-          owners.includes(item.task.owner) &&
-          item.remaining >= 0 &&
-          item.task.due <= client.renewal &&
-          !item.problem &&
-          !item.blockers.length,
+      const completedRenewal = tasks.some(
+        (task) =>
+          task.client === client.id &&
+          task.kind === "Renewal" &&
+          closed(task) &&
+          owners.includes(task.owner) &&
+          daysBetween(task.due, client.renewal) >= 0 &&
+          daysBetween(task.due, client.renewal) <= 30,
       );
+      const renewalWork =
+        completedRenewal ||
+        work.some(
+          (item) =>
+            item.task.kind === "Renewal" &&
+            item.task.status !== "Blocked" &&
+            owners.includes(item.task.owner) &&
+            item.remaining >= 0 &&
+            item.task.due <= client.renewal &&
+            !item.problem &&
+            !item.blockers.length,
+        );
       const renewalRisk =
         renewal < 0 ? 30 : renewal <= 30 && !renewalWork ? 20 : 0;
       const health = Math.max(

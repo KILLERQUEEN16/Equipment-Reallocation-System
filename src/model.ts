@@ -214,14 +214,21 @@ export function progress(d: Data, id: string) {
       )
     : 0;
 }
-export function metrics(d: Data) {
-  const open = d.tasks.filter((t) => t.status !== "Completed");
+export function metrics(d: Data, today = date()) {
+  const open = d.tasks.filter((task) => task.status !== "Completed");
+  const upper = shiftDate(today, 7);
   return {
-    active: d.clients.filter((c) => c.stage === "Active").length,
+    active: d.clients.filter((client) => client.stage === "Active").length,
     open: open.length,
-    overdue: open.filter((t) => t.due < date()).length,
-    upcoming: open.filter((t) => t.due >= date() && t.due <= date(7)).length,
+    overdue: open.filter((task) => task.due < today).length,
+    upcoming: open.filter((task) => task.due >= today && task.due <= upper)
+      .length,
   };
+}
+export function shiftDate(day: string, days: number) {
+  return new Date(Date.parse(day) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
 }
 export interface Alert {
   id: string;
@@ -232,7 +239,7 @@ export interface Alert {
   action: string;
   severity: string;
 }
-export function risks(d: Data): Alert[] {
+export function risks(d: Data, today = date()): Alert[] {
   const a: Alert[] = [];
   const paths = dependencyPaths(d.tasks);
   for (const t of d.tasks.filter((t) => t.status !== "Completed")) {
@@ -252,7 +259,7 @@ export function risks(d: Data): Alert[] {
         action,
         severity,
       });
-    if (t.due < date())
+    if (t.due < today)
       add(
         "late",
         "Entrega vencida",
@@ -261,7 +268,7 @@ export function risks(d: Data): Alert[] {
           ? `Fale com ${t.owner}, resolva os pré-requisitos e registre o desfecho.`
           : "Defina um responsável, resolva os pré-requisitos e combine um novo prazo.",
       );
-    else if (t.due <= date(3))
+    else if (t.due <= shiftDate(today, 3))
       add(
         "soon",
         "Prazo próximo",
@@ -296,7 +303,7 @@ export function risks(d: Data): Alert[] {
           t.client === c.id &&
           t.status !== "Completed" &&
           (!t.kind || t.kind === "Onboarding") &&
-          t.due < date(),
+          t.due < today,
       )
     )
       a.push({
@@ -308,7 +315,7 @@ export function risks(d: Data): Alert[] {
         action: "Revise as tarefas vencidas e ajuste o prazo de transição.",
         severity: "High",
       });
-    if (c.renewal >= date() && c.renewal <= date(30))
+    if (c.renewal >= today && c.renewal <= shiftDate(today, 30))
       a.push({
         id: c.id + "renew",
         kind: "client",
@@ -337,25 +344,6 @@ export function risks(d: Data): Alert[] {
     }
   }
   return a;
-}
-export function briefing(d: Data) {
-  return `LAZARUS UL-001 — RESUMO OPERACIONAL\n${dateLabel(date())} · Dados fictícios de demonstração\n\n${metrics(d).open} tarefas em aberto · ${metrics(d).overdue} vencidas\n\nPRIORIDADES E AÇÕES RECOMENDADAS\n${risks(
-    d,
-  )
-    .slice(0, 8)
-    .map((a) => `• ${a.title}: ${a.cause} Próxima ação: ${a.action}`)
-    .join("\n")}\n\nPRAZOS CRÍTICOS\n${d.tasks
-    .filter((t) => t.status !== "Completed")
-    .sort((a, b) => a.due.localeCompare(b.due))
-    .slice(0, 5)
-    .map(
-      (t) =>
-        `• ${dateLabel(t.due)}: ${t.title} — ${t.owner || "Definir responsável"}`,
-    )
-    .join("\n")}\n\nACOMPANHAMENTO DE CLIENTES\n${d.clients
-    .filter((c) => c.risk === "High" || c.stage === "Renewal")
-    .map((c) => `• Fale com ${c.owner} sobre ${c.name}: ${c.milestone}.`)
-    .join("\n")}\n\nResumo calculado por regras operacionais.`;
 }
 export function validate(v: unknown): v is Data {
   if (!v || typeof v !== "object") return false;

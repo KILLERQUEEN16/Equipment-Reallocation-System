@@ -90,3 +90,6 @@ tr[tabindex]:hover{background:#222e3b}.toast{background:#293c50;border-color:#66
 .history>p{padding:12px 18px;border-color:#303d4c}
 .toolbar{gap:8px}
 @media(max-width:800px){.sidebar.show{bottom:0;padding-bottom:18px}.brand{margin-bottom:20px}.release-note{margin-top:9px}.page-heading{margin-bottom:17px}.guide-banner{padding:12px}.page-heading>.button{font-size:12px;white-space:normal}.stat{padding:13px}.stat small{font-size:11px}}
+
+.overview-empty{padding:12px 18px}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #9bc4ea;outline-offset:3px}

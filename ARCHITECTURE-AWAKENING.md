@@ -29,3 +29,9 @@ Os cálculos são determinísticos. A pontuação do SENTINEL combina atraso, pr
 O armazenamento e o histórico são locais ao navegador e à origem. O controle de versão da gravação detecta alterações já visíveis entre abas, sem oferecer uma transação distribuída. A troca de endereço do site cria outro armazenamento e os dados podem ser transferidos por JSON. A execução dos núcleos depende da página aberta. Os registros demonstrativos são fictícios, e o histórico local não é um registro imutável para fins de conformidade.
 
 A origem do produto é o Projeto Nexus. A implantação informada de 17 computadores pertence ao Nexus. A relação com o Lazarus é conceitual e arquitetural.
+
+## Coerência entre painel, lista e resumo
+
+`overview.ts` reúne a seleção temporal das tarefas, a fila ordenada de alertas e o texto executivo. Todos usam a mesma data operacional do relatório CORE. O painel resume uma prioridade por registro, enquanto a central de riscos mantém os alertas individuais. Os indicadores abrem listas com os filtros correspondentes. Em modo de observação, o resumo exibe os dados e as evidências sem sugerir ações.
+
+O ATLAS considera a tarefa de renovação concluída quando o seu prazo pertence à janela de 30 dias que termina na data de renovação. Uma tarefa bloqueada não conta como cobertura. Esse indicador acompanha o trabalho operacional, e o vencimento cadastrado continua sendo a referência da renovação. O sistema não infere a assinatura de um contrato a partir da conclusão de uma tarefa.

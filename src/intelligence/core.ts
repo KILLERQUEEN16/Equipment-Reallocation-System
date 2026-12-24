@@ -119,7 +119,7 @@ export function evaluate(data: Data, today = date()) {
             : "Confirme o responsável e o andamento antes do vencimento.",
       })),
   );
-  const clients = atlas(data.clients, deadlines, today);
+  const clients = atlas(data.clients, deadlines, today, data.tasks);
   dispatch(
     "ATLAS-01",
     "Saúde dos clientes",

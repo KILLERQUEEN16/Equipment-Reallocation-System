@@ -1,9 +1,16 @@
+import { Dashboard } from "./Dashboard";
+import { useDialogFocus } from "./useDialogFocus";
+import {
+  matchesTaskWindow,
+  operationalBriefing,
+  operationalOverview,
+  taskWindows,
+} from "./overview";
 import { Navigation, pageNames, type Page } from "./Navigation";
 import {
   dateLabel,
   label as pt,
   localizeLegacyAudit,
-  number,
   searchKey,
 } from "./locale";
 import {
@@ -14,11 +21,7 @@ import {
   saveTask,
 } from "./workspace";
 import { About } from "./About";
-import {
-  evaluate,
-  intelligenceBriefing,
-  type Level,
-} from "./intelligence/core";
+import { evaluate, type Level } from "./intelligence/core";
 import { validateBackup } from "./intelligence/engines";
 import { IntelligencePanel } from "./intelligence/Panel";
 import React, { useState, useMemo, useEffect } from "react";
@@ -33,7 +36,6 @@ import {
   Download,
   RotateCcw,
   ChevronRight,
-  Activity,
   Command,
   X,
   Menu,
@@ -43,10 +45,7 @@ import {
 import {
   seed,
   date,
-  metrics,
   progress,
-  risks,
-  briefing,
   csv,
   owners,
   stages,
@@ -96,6 +95,10 @@ function App() {
   const [guide, setGuide] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [reset, setReset] = useState(false);
+  useDialogFocus(Boolean(edit || reset), () => {
+    if (edit) setEdit(null);
+    else setReset(false);
+  });
   const [operatingDate, setOperatingDate] = useState(() => date());
   const [level, setLevel] = useState<Level>(1);
   useEffect(() => {
@@ -116,17 +119,16 @@ function App() {
     };
   }, []);
   const report = useMemo(() => evaluate(d, operatingDate), [d, operatingDate]);
-  const executive =
-    briefing(d) +
-    "\n\nAVALIAÇÃO DOS NÚCLEOS\n" +
-    intelligenceBriefing(report, level);
-  const m = metrics(d);
-  const ranking = new Map(
-    report.ranked.map((item) => [item.task.id, item.score]),
+  const executive = useMemo(
+    () => operationalBriefing(d, report, level),
+    [d, report, level],
   );
-  const alerts = risks(d).sort(
-    (a, b) => (ranking.get(b.target) ?? 0) - (ranking.get(a.target) ?? 0),
-  );
+  const {
+    counts: m,
+    alerts,
+    priorities,
+  } = useMemo(() => operationalOverview(d, report), [d, report]);
+  const urgent = priorities.filter((alert) => alert.severity === "High");
   const activity = d.activity
     .map(localizeLegacyAudit)
     .filter((line) => searchKey(line).includes(searchKey(q)));
@@ -150,14 +152,15 @@ function App() {
     setD(after);
     return true;
   }
-  function navigate(p: Page) {
+  function navigate(p: Page, initialFilter = "All") {
     setPage(p);
     setQ("");
-    setFilter("All");
+    setFilter(initialFilter);
     setWorkType("All");
     setOwnerFilter("All");
     setLimit(24);
     setMobile(false);
+    window.scrollTo(0, 0);
   }
   function openTask(t: Task) {
     setEdit({
@@ -219,7 +222,7 @@ function App() {
           " " +
           d.clients.find((c) => c.id === t.client)?.name,
       ).includes(searchKey(q)) &&
-      (filter === "All" || t.status === filter) &&
+      matchesTaskWindow(t, filter, operatingDate) &&
       (workType === "All" || (t.kind || "Onboarding") === workType) &&
       (ownerFilter === "All" || t.owner === ownerFilter),
   );
@@ -412,267 +415,15 @@ function App() {
             </section>
           )}
           {page === "Core" && (
-            <>
-              {d.clients.length < 300 && (
-                <div className="rule-note">
-                  Para carregar os dados de demonstração, exporte uma cópia e
-                  use Redefinir demonstração em Dados e configurações.
-                </div>
-              )}
-              <div className="stats">
-                {[
-                  [
-                    "Clientes ativos",
-                    m.active,
-                    "de " + number(d.clients.length) + " clientes cadastrados",
-                  ],
-                  ["Tarefas em aberto", m.open, "Em toda a equipe"],
-                  ["Tarefas vencidas", m.overdue, "Precisam de atenção"],
-                  ["Próximos prazos", m.upcoming, "Vencem nos próximos 7 dias"],
-                ].map(([label, n, sub], i) => (
-                  <button
-                    className="stat"
-                    key={label}
-                    onClick={() =>
-                      navigate(
-                        i === 0 ? "Atlas" : i === 2 ? "Sentinel" : "Nexus",
-                      )
-                    }
-                  >
-                    <div>
-                      {label}
-                      <ArrowUpRight size={16} />
-                    </div>
-                    <strong className={i === 2 ? "amber" : ""}>
-                      {number(Number(n))}
-                    </strong>
-                    <small>{sub}</small>
-                  </button>
-                ))}
-              </div>
-              <div className="dashboard-grid">
-                <section className="panel">
-                  <div className="panel-heading">
-                    <h2>
-                      <span className="amber-dot" />
-                      Prioridades{" "}
-                      <span className="badge">
-                        {alerts.filter((a) => a.severity === "High").length}
-                      </span>
-                    </h2>
-                    <button onClick={() => navigate("Sentinel")}>
-                      Ver central de riscos <ArrowUpRight size={14} />
-                    </button>
-                  </div>
-                  {alerts
-                    .filter((a) => a.severity === "High")
-                    .slice(0, 3)
-                    .map((a) => (
-                      <button
-                        className="alert-row"
-                        key={a.id}
-                        onClick={() => jump(a.kind, a.target)}
-                      >
-                        <span className="risk-icon">
-                          <ShieldAlert size={18} />
-                        </span>
-                        <div>
-                          <strong>{a.title}</strong>
-                          <p>{a.cause}</p>
-                          <small>{a.action}</small>
-                        </div>
-                        <ChevronRight size={16} />
-                      </button>
-                    ))}
-                </section>
-                <section className="panel health">
-                  <div className="panel-heading">
-                    <h2>Saúde dos clientes</h2>
-                    <Users size={17} />
-                  </div>
-                  <div className="health-number">
-                    {d.clients.filter((c) => c.risk === "High").length}
-                    <span>clientes com risco alto registrado</span>
-                  </div>
-                  {["Onboarding", "Active", "Renewal", "At Risk"].map((s) => (
-                    <div className="health-row" key={pt(s)}>
-                      <span>{pt(s)}</span>
-                      <div className="bar">
-                        <i
-                          style={{
-                            width:
-                              (100 *
-                                d.clients.filter((c) => c.stage === s).length) /
-                                d.clients.length +
-                              "%",
-                          }}
-                        />
-                      </div>
-                      <b>{d.clients.filter((c) => c.stage === s).length}</b>
-                    </div>
-                  ))}
-                  <div className="health-foot">
-                    Progresso da implantação{" "}
-                    <strong>
-                      {Math.round(
-                        d.clients
-                          .filter((c) => c.stage === "Onboarding")
-                          .reduce((n, c) => n + progress(d, c.id), 0) /
-                          Math.max(
-                            1,
-                            d.clients.filter((c) => c.stage === "Onboarding")
-                              .length,
-                          ),
-                      )}
-                      %
-                    </strong>
-                  </div>
-                </section>
-                <section className="panel">
-                  <div className="panel-heading">
-                    <h2>Prazos em aberto</h2>
-                    <button onClick={() => navigate("Nexus")}>
-                      Todas as tarefas <ArrowUpRight size={14} />
-                    </button>
-                  </div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>ENTREGA</th>
-                          <th>RESPONSÁVEL</th>
-                          <th>PRAZO</th>
-                          <th>SITUAÇÃO</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {d.tasks
-                          .filter((t) => t.status !== "Completed")
-                          .sort((a, b) => a.due.localeCompare(b.due))
-                          .slice(0, 5)
-                          .map((t) => (
-                            <tr
-                              key={t.id}
-                              onClick={() => openTask(t)}
-                              tabIndex={0}
-                              onKeyDown={(e) =>
-                                e.key === "Enter" && openTask(t)
-                              }
-                            >
-                              <td>
-                                <strong>{t.title}</strong>
-                                <small>
-                                  {
-                                    d.clients.find((c) => c.id === t.client)
-                                      ?.name
-                                  }
-                                </small>
-                                {t.dependency && (
-                                  <small className="dependency-label">
-                                    Depende de:{" "}
-                                    {
-                                      d.tasks.find((x) => x.id === t.dependency)
-                                        ?.title
-                                    }{" "}
-                                    ·{" "}
-                                    {pt(
-                                      d.tasks.find((x) => x.id === t.dependency)
-                                        ?.status ?? "",
-                                    )}
-                                  </small>
-                                )}
-                              </td>
-                              <td>
-                                <span className="avatar tiny">
-                                  {t.owner
-                                    ? t.owner
-                                        .split(" ")
-                                        .map((s) => s[0])
-                                        .join("")
-                                    : "—"}
-                                </span>
-                                <span className="owner-name">
-                                  {t.owner || "Sem responsável"}
-                                </span>
-                              </td>
-                              <td className={t.due < date() ? "amber" : ""}>
-                                {dateLabel(t.due)}
-                              </td>
-                              <td>
-                                <span
-                                  className={
-                                    "badge " +
-                                    t.status.toLowerCase().replace(" ", "-")
-                                  }
-                                >
-                                  {pt(t.status)}
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-                <section className="panel">
-                  <div className="panel-heading">
-                    <h2>Carga da equipe</h2>
-                    <span className="muted">
-                      15 pessoas · capacidade de {capacity} por pessoa
-                    </span>
-                  </div>
-                  {owners.map((o, i) => {
-                    const n = d.tasks.filter(
-                      (t) => t.owner === o && t.status !== "Completed",
-                    ).length;
-                    return (
-                      <div className="workload" key={o}>
-                        <span className={"avatar color" + i}>
-                          {o
-                            .split(" ")
-                            .map((s) => s[0])
-                            .join("")}
-                        </span>
-                        <div>
-                          <strong>{o}</strong>
-                          <div className="bar">
-                            <i
-                              style={{
-                                width:
-                                  Math.min(100, (n / capacity) * 100) + "%",
-                              }}
-                            />
-                          </div>
-                        </div>
-                        <b className={n > capacity ? "amber" : ""}>
-                          {n}/{capacity}
-                          {n > capacity ? " · Acima da capacidade" : ""}
-                        </b>
-                      </div>
-                    );
-                  })}
-                </section>
-              </div>
-              <section className="panel activity">
-                <div className="panel-heading">
-                  <h2>
-                    <Activity size={17} /> Atividade recente
-                  </h2>
-                  <button onClick={() => navigate("History")}>
-                    Ver histórico completo <ArrowUpRight size={14} />
-                  </button>
-                </div>
-                {d.activity
-                  .slice(0, 4)
-                  .map(localizeLegacyAudit)
-                  .map((a, i) => (
-                    <p key={i}>
-                      <span className="dot" />
-                      {a}
-                    </p>
-                  ))}
-              </section>
-            </>
+            <Dashboard
+              data={d}
+              counts={m}
+              urgent={urgent}
+              today={operatingDate}
+              navigate={navigate}
+              openTask={openTask}
+              jump={jump}
+            />
           )}
           {(page === "Atlas" || page === "Nexus") && (
             <>
@@ -691,15 +442,23 @@ function App() {
                 <select
                   aria-label="Filtrar registros"
                   value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
+                  onChange={(e) => {
+                    setFilter(e.target.value);
+                    setLimit(24);
+                  }}
                 >
-                  {["All", ...(page === "Atlas" ? stages : statuses)].map(
-                    (x) => (
-                      <option key={x} value={x}>
-                        {pt(x)}
-                      </option>
-                    ),
-                  )}
+                  {[
+                    "All",
+                    ...(page === "Atlas"
+                      ? stages
+                      : [...Object.keys(taskWindows), ...statuses]),
+                  ].map((x) => (
+                    <option key={x} value={x}>
+                      {Object.hasOwn(taskWindows, x)
+                        ? taskWindows[x as keyof typeof taskWindows]
+                        : pt(x)}
+                    </option>
+                  ))}
                 </select>
                 {page === "Nexus" && (
                   <>
@@ -888,7 +647,7 @@ function App() {
                           </td>
                           <td
                             className={
-                              t.due < date() && t.status !== "Completed"
+                              t.due < operatingDate && t.status !== "Completed"
                                 ? "amber"
                                 : ""
                             }
