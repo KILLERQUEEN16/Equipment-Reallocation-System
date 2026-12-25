@@ -83,3 +83,10 @@ All 12 unit tests, 4 production-browser regressions, TypeScript and the producti
 | `npm run test:e2e` | 9 passed |
 
 The mobile recovery test verified the English default, search and labeled list layout, owner and deadline approval, persistent Portuguese selection, structured audit persistence and audit CSV download. Unit coverage includes risk normalization, capacity reservations, stale proposals, forecast and observed risk parity, preservation of blocked status, rejection and backup validation. Mobile verification uses Pixel 7 emulation rather than physical hardware.
+
+## Touchpoints acceptance candidate
+
+- Production build passed, including TypeScript.
+- All 26 Vitest and 9 Playwright tests passed.
+- Pixel 7 emulation verified the English briefing-to-resolution flow, projected risk parity, prerequisite completion, language persistence and downloads.
+- Downloaded demo CSVs were parsed locally as CSV. The 320 unique client keys and 120 unique task keys resolved all client and dependency references. The export includes 15 owners, five work categories, validated ISO dates and internal/external classification. Live import was not exercised.

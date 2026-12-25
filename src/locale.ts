@@ -132,7 +132,7 @@ export function localizeLegacyAudit(line: string) {
 }
 
 export type Language = "pt-BR" | "en";
-let language: Language = "pt-BR";
+let language: Language = "en";
 export function setLanguage(value: Language) {
   language = value;
 }
@@ -148,6 +148,7 @@ export function t(value: string): string {
 /** Localizes generated record labels while retaining the original persisted text. */
 export function operationalText(value: string) {
   if (language !== "en") return value;
+  if (value === demoNotes) return legacyDemoNotes;
   let text = t(value);
   for (const [canonical, translated] of [
     ...Object.entries(demoTitles),
@@ -218,6 +219,12 @@ export function operationalText(value: string) {
     [/Dados válidos para cópia/g, "Records ready for backup"],
     [/registros de auditoria/g, "audit records"],
     [/Sem responsável/g, "Unassigned"],
+    [/(\d+) tarefas em aberto com o novo responsável no momento da aprovação\./g,
+      "$1 open tasks for the new owner at approval."],
+    [/^Aviso de capacidade: (.+) já atingiu o limite de (\d+) tarefas em aberto\.$/,
+      "Capacity limit: $1 already has $2 open tasks."],
+    [/^A mudança deixaria pré-requisitos em aberto na tarefa concluída “(.+)”\.$/,
+      "This change would leave open prerequisites for the completed task “$1”."],
 
     [
       /^(\S+) tarefas em aberto, (\S+) vencidas e (\S+) com prazo nos próximos 7 dias\.$/gm,

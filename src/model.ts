@@ -423,9 +423,8 @@ export function validate(v: unknown): v is Data {
     )
   );
 }
-export function csv(rows: object[]) {
-  if (!rows.length) return "";
-  const keys = Object.keys(rows[0]);
+export function csv(rows: object[], keys = Object.keys(rows[0] ?? {})) {
+  if (!keys.length) return "";
   return [
     keys,
     ...rows.map((r) =>

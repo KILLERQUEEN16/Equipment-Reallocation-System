@@ -7,6 +7,7 @@ import {
 import { operationalText } from "./locale";
 import { setLanguage, type Language } from "./locale";
 import { t as tr } from "./locale";
+import { airtableCsv } from "./airtable";
 import { Dashboard } from "./Dashboard";
 import { useDialogFocus } from "./useDialogFocus";
 import {
@@ -56,28 +57,29 @@ import {
   statuses,
   workTypes,
   capacity,
+  type Alert,
   type Data,
   type Client,
   type Task,
 } from "./model";
 import "./style.css";
 const fields: Record<string, string> = {
-  name: tr("Nome"),
-  owner: tr("Responsável"),
-  stage: tr("Etapa"),
-  milestone: tr("Marco"),
-  renewal: tr("Data de renovação"),
-  risk: tr("Risco"),
-  notes: tr("Observações"),
-  title: tr("Título"),
-  client: tr("Cliente vinculado"),
-  due: tr("Prazo"),
-  priority: tr("Prioridade"),
-  status: tr("Situação"),
-  dependency: tr("Pré-requisito"),
-  classification: tr("Classificação"),
-  kind: tr("Tipo de tarefa"),
-  resolution: tr("Resolução"),
+  name: "Nome",
+  owner: "Responsável",
+  stage: "Etapa",
+  milestone: "Marco",
+  renewal: "Data de renovação",
+  risk: "Risco",
+  notes: "Observações",
+  title: "Título",
+  client: "Cliente vinculado",
+  due: "Prazo",
+  priority: "Prioridade",
+  status: "Situação",
+  dependency: "Pré-requisito",
+  classification: "Classificação",
+  kind: "Tipo de tarefa",
+  resolution: "Resolução",
 };
 function App() {
   const [language, setUiLanguage] = useState<Language>(() => {
@@ -92,6 +94,7 @@ function App() {
   setLanguage(language);
   useEffect(() => {
     document.documentElement.lang = language;
+    document.title = `Lazarus UL-001 · ${language === "en" ? "Operations coordination" : "Coordenação operacional"}`;
     try {
       localStorage.setItem("lazarus-language", language);
     } catch {}
@@ -101,6 +104,7 @@ function App() {
     loadWorkspace({ getItem: (key) => window.localStorage.getItem(key) }),
   );
   const [d, setD] = useState<Data>(loaded.data);
+  const [incidentTask, setIncidentTask] = useState("");
   const [page, setPage] = useState<Page>("Core");
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("All");
@@ -177,7 +181,7 @@ function App() {
     } catch (error) {
       setNotice(
         error instanceof Error && error.name !== "QuotaExceededError"
-          ? error.message
+          ? operationalText(error.message)
           : tr("Armazenamento indisponível. Exporte uma cópia dos dados."),
       );
       return false;
@@ -191,6 +195,7 @@ function App() {
   }
   function navigate(p: Page, initialFilter = "All") {
     setPage(p);
+    setIncidentTask("");
     setQ("");
     setFilter(initialFilter);
     setWorkType("All");
@@ -198,6 +203,11 @@ function App() {
     setLimit(24);
     setMobile(false);
     window.scrollTo(0, 0);
+  }
+  function openIncident(kind: Alert["kind"], id: string) {
+    if (kind !== "task") return jump(kind, id);
+    navigate("Intelligence");
+    setIncidentTask(id);
   }
   function openTask(t: Task) {
     setEdit({
@@ -245,7 +255,7 @@ function App() {
     } catch (error) {
       setNotice(
         error instanceof Error
-          ? error.message
+          ? operationalText(error.message)
           : tr("Não foi possível salvar as alterações."),
       );
     }
@@ -491,7 +501,7 @@ function App() {
               today={operatingDate}
               navigate={navigate}
               openTask={openTask}
-              jump={jump}
+              jump={openIncident}
             />
           )}
           {(page === "Atlas" || page === "Nexus") && (
@@ -573,7 +583,7 @@ function App() {
                   onClick={() =>
                     download(
                       page.toLowerCase() + ".csv",
-                      csv(page === "Atlas" ? d.clients : d.tasks),
+                      airtableCsv(d, page === "Atlas" ? "clients" : "tasks"),
                       "text/csv",
                     )
                   }
@@ -790,6 +800,8 @@ function App() {
           )}
           {page === "Intelligence" && (
             <IntelligencePanel
+              initialTaskId={incidentTask}
+              key={incidentTask}
               data={d}
               report={report}
               executedAt={run.at}
@@ -798,7 +810,10 @@ function App() {
               level={level}
               setLevel={setLevel}
               commit={commitIntervention}
-              openTask={(id) => jump("task", id)}
+              openTask={(id) => {
+                const task = d.tasks.find((item) => item.id === id);
+                if (task) openTask(task);
+              }}
             />
           )}
           {page === "Sentinel" && (
@@ -821,9 +836,11 @@ function App() {
                           "badge " + (a.severity === "High" ? "blocked" : "")
                         }
                       >
-                        {a.severity === "High"
-                          ? tr("Prioridade alta")
-                          : tr("Prioridade média")}
+                        {a.score !== undefined && a.score >= 75
+                          ? tr("Incidente crítico")
+                          : a.severity === "High"
+                            ? tr("Prioridade alta")
+                            : tr("Prioridade média")}
                       </span>
                       <ShieldAlert size={19} />
                     </div>
@@ -848,10 +865,10 @@ function App() {
                     </div>
                     <button
                       className="button"
-                      onClick={() => jump(a.kind, a.target)}
+                      onClick={() => openIncident(a.kind, a.target)}
                     >
                       {a.kind === "task"
-                        ? tr("Abrir tarefa")
+                        ? tr("Revisar incidente")
                         : tr("Abrir cliente")}
                       <ArrowUpRight size={15} />
                     </button>
@@ -896,6 +913,15 @@ function App() {
                 </button>
               </div>
               <pre>{operationalText(executive)}</pre>
+              {priorities[0] && (
+                <button
+                  className="button primary"
+                  onClick={() => openIncident(priorities[0].kind, priorities[0].target)}
+                >
+                  {tr("Revisar primeira prioridade")}
+                  <ArrowUpRight size={15} />
+                </button>
+              )}
             </section>
           )}
           {page === "History" && (
@@ -995,7 +1021,7 @@ function App() {
                 <button
                   className="button"
                   onClick={() =>
-                    download("clients.csv", csv(d.clients), "text/csv")
+                    download("clients.csv", airtableCsv(d, "clients"), "text/csv")
                   }
                 >
                   {tr("Clientes em CSV")}
@@ -1003,7 +1029,7 @@ function App() {
                 <button
                   className="button"
                   onClick={() =>
-                    download("tasks.csv", csv(d.tasks), "text/csv")
+                    download("tasks.csv", airtableCsv(d, "tasks"), "text/csv")
                   }
                 >
                   {tr("Tarefas em CSV")}
@@ -1121,6 +1147,20 @@ function App() {
                 {tr(". Confira a capacidade antes de atribuir.")}
               </p>
             )}
+            {edit.kind === "task" && (edit.value as Task).dependency && (
+              <button
+                className="button"
+                type="button"
+                onClick={() => {
+                  const prerequisite = d.tasks.find(
+                    (item) => item.id === (edit.value as Task).dependency,
+                  );
+                  if (prerequisite) openTask(prerequisite);
+                }}
+              >
+                {tr("Consultar pré-requisito salvo")}
+              </button>
+            )}
             {Object.entries(edit.value)
               .filter(([k]) => k !== "id")
               .map(([field, value]) => {
@@ -1182,7 +1222,7 @@ function App() {
                     ) : field === "notes" || field === "resolution" ? (
                       <textarea
                         aria-label={tr(fields[field])}
-                        value={value}
+                        value={field === "notes" ? operationalText(value) : value}
                         onChange={(e) => update(e.target.value)}
                       />
                     ) : (
@@ -1196,7 +1236,7 @@ function App() {
                             ? "date"
                             : "text"
                         }
-                        value={value}
+                        value={field === "title" || field === "milestone" ? operationalText(value) : value}
                         onChange={(e) => update(e.target.value)}
                       />
                     )}

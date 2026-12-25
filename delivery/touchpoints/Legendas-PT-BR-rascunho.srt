@@ -1,0 +1,55 @@
+1
+00:00:00,000 --> 00:00:06,000
+Antes do Lazarus, desenvolvi o Projeto Nexus para centralizar informações de inventário.
+
+2
+00:00:06,000 --> 00:00:12,000
+No Lazarus, apliquei esses princípios à coordenação de entregas e equipes.
+
+3
+00:00:12,000 --> 00:00:20,000
+O cenário tem trezentos e vinte clientes fictícios, quinze integrantes e compromissos simultâneos.
+
+4
+00:00:20,000 --> 00:00:27,000
+Implantações, renovações e campanhas precisam de responsáveis, prazos e acompanhamento.
+
+5
+00:00:27,000 --> 00:00:36,000
+No resumo, priorizo a implantação da Skybound. Uma entrega vencida precisa de atenção antes dos próximos prazos.
+
+6
+00:00:36,000 --> 00:00:47,000
+A entrega está sem responsável e depende da aprovação dos materiais. Essas causas, juntas, explicam por que o incidente subiu na prioridade.
+
+7
+00:00:47,000 --> 00:00:58,000
+Verifico a carga atual e as atribuições já previstas. Assim, a recuperação não empurra o problema para outra pessoa sobrecarregada.
+
+8
+00:00:58,000 --> 00:01:08,000
+O prazo proposto respeita a ordem do trabalho. Primeiro vem a aprovação dos materiais. Depois, a transição da implantação.
+
+9
+00:01:08,000 --> 00:01:17,000
+Antes de decidir, comparo o risco atual com a previsão e reviso o responsável e o novo prazo.
+
+10
+00:01:17,000 --> 00:01:26,000
+Confirmo as duas mudanças. O risco é recalculado e o pré-requisito continua visível até ser concluído.
+
+11
+00:01:26,000 --> 00:01:34,000
+O histórico guarda a aprovação, as evidências e os valores de antes e depois.
+
+12
+00:01:34,000 --> 00:01:40,000
+Volto ao compromisso que ainda merece acompanhamento.
+
+13
+00:01:40,000 --> 00:01:48,000
+Registro a aprovação dos materiais e a conclusão da entrega, depois de verificar cada etapa.
+
+14
+00:01:48,000 --> 00:01:55,000
+Com isso, a operação sabe o que foi decidido, quem responde e o que falta fazer.

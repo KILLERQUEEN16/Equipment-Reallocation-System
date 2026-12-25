@@ -1,6 +1,7 @@
+import { setLanguage } from "./locale";
 import { operationalBriefing } from "./overview";
 import { evaluate } from "./intelligence/core";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import {
   seed,
   metrics,
@@ -11,6 +12,8 @@ import {
   owners,
   taskAudit,
 } from "./model";
+afterEach(() => setLanguage("en"));
+
 describe("operational workflow", () => {
   it("creates the complete fictional workspace", () => {
     const d = seed();
@@ -89,6 +92,7 @@ it("retains accountable resolution details in exportable history", () => {
   d.tasks[0].status = "Completed";
   d.tasks[0].resolution =
     "Venue manager approved assets; coordinator verified the booking campaign.";
+  setLanguage("pt-BR");
   const event = taskAudit(old, d.tasks[0], d.clients);
   expect(event).toContain("Responsável: Não definido → Alex Morgan");
   expect(event).toContain("Situação: Bloqueada → Concluída");

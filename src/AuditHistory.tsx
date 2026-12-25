@@ -129,12 +129,12 @@ export function AuditRecord({ row }: { row: HistoryRow }) {
           )}
           {e.dependencies.length > 0 && (
             <p>
-              {tr("Pré-requisitos pendentes")}: {e.dependencies.join(", ")}
+              {tr(e.decision === "Task saved" ? "Pré-requisitos" : "Pré-requisitos pendentes")}: {e.dependencies.join(", ")}
             </p>
           )}
           {e.reason && (
             <p>
-              {tr("Motivo da rejeição")}: {e.reason}
+              {tr(e.decision === "Task saved" ? "Resolução" : "Motivo da rejeição")}: {e.reason}
             </p>
           )}
         </details>

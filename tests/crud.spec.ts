@@ -39,6 +39,11 @@ test("create and edit client and task, protect dependencies, copy briefing", asy
     .getByLabel("Cliente vinculado", { exact: true })
     .selectOption({ label: "Test Entertainment" });
   await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Jamie Chen já atingiu o limite",
+  );
+  await dialog.getByLabel("Responsável", { exact: true }).selectOption("Casey Patel");
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
   await page
     .getByRole("textbox", { name: "Buscar registros" })
     .fill("Test deliverable");

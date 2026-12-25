@@ -20,7 +20,7 @@ test("guided workflow, persistence, portability, and mobile", async ({
   const dialog = page.getByRole("dialog");
   await dialog
     .getByLabel("Responsável", { exact: true })
-    .selectOption("Alex Morgan");
+    .selectOption("Casey Patel");
   await dialog.getByRole("button", { name: "Salvar alterações" }).click();
   await page.getByRole("button", { name: "Ver riscos" }).click();
   await expect(
@@ -60,7 +60,7 @@ test("guided workflow, persistence, portability, and mobile", async ({
   await expect(page.locator(".history")).toContainText(
     "Venue manager approved assets",
   );
-  await expect(page.locator(".history")).toContainText("Alex Morgan");
+  await expect(page.locator(".history")).toContainText("Casey Patel");
   await page.reload();
   await page.getByRole("button", { name: "Tarefas", exact: true }).click();
   await page

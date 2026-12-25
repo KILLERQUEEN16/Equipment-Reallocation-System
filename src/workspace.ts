@@ -1,5 +1,6 @@
 import type { AuditEvent } from "./audit";
 import {
+  capacity,
   date,
   seed,
   taskAudit,
@@ -122,6 +123,21 @@ export function saveTask(data: Data, draft: Task, today = date()): Data {
     throw Error(
       "Revise os campos obrigatórios, as datas e as referências da tarefa.",
     );
+  const addsOpenWork =
+    task.owner &&
+    task.status !== "Completed" &&
+    (previous?.owner !== task.owner || previous.status === "Completed");
+  if (
+    addsOpenWork &&
+    data.tasks.filter(
+      (item) =>
+        item.id !== task.id && item.owner === task.owner && item.status !== "Completed",
+    ).length >= capacity
+  ) {
+    throw Error(
+      `Aviso de capacidade: ${task.owner} já atingiu o limite de ${capacity} tarefas em aberto.`,
+    );
+  }
   if (task.status === "Completed") {
     if (
       !task.owner ||

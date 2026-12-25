@@ -146,3 +146,21 @@ tr[tabindex]:hover{background:#222e3b}.toast{background:#293c50;border-color:#66
   .cc-graph .cc-node>svg{display:none}
   .cc-node-count{font-size:9px}
 }
+
+/* Keep the immediate decision and its supporting records together. */
+.briefing > .button {
+  margin: 12px 0 4px;
+}
+.cc-open + .cc-open {
+  margin-inline-start: 8px;
+}
+@media (max-width: 600px) {
+  .cc-open + .cc-open {
+    margin-inline-start: 0;
+  }
+  .cc-open {
+    max-width: 100%;
+    white-space: normal;
+    text-align: start;
+  }
+}

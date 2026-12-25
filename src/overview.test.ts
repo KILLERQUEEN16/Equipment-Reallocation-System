@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setLanguage } from "./locale";
 import { evaluate } from "./intelligence/core";
 import { seed, type Task } from "./model";
 import {
@@ -8,6 +9,8 @@ import {
 } from "./overview";
 
 describe("coerência do painel operacional", () => {
+  beforeEach(() => setLanguage("pt-BR"));
+  afterEach(() => setLanguage("en"));
   it("faz os filtros abrirem as mesmas tarefas contadas no painel", () => {
     const data = seed();
     data.tasks = data.tasks.slice(0, 6).map(

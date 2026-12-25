@@ -53,6 +53,7 @@ type Comparison = {
 
 export function IntelligencePanel({
   data,
+  initialTaskId,
   report,
   executedAt,
   runHistory,
@@ -63,6 +64,7 @@ export function IntelligencePanel({
   openTask,
 }: {
   data: Data;
+  initialTaskId: string;
   report: ReturnType<typeof evaluate>;
   executedAt: string;
   runHistory: {
@@ -86,9 +88,15 @@ export function IntelligencePanel({
   const [message, setMessage] = useState("");
   const [deadlineFilter, setPrazoFilter] = useState(false);
   const [engine, setEngine] = useState<Engine>("CORE-00");
-  const [taskId, setTaskId] = useState("");
+  const [taskId, setTaskId] = useState(initialTaskId);
   const reviewRef = useRef<HTMLElement>(null);
   const riskRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (initialTaskId) {
+      riskRef.current?.scrollIntoView({ block: "start" });
+      riskRef.current?.focus({ preventScroll: true });
+    }
+  }, [initialTaskId]);
   useEffect(() => {
     if (prepared) reviewRef.current?.scrollIntoView({ block: "nearest" });
   }, [prepared]);
@@ -99,12 +107,17 @@ export function IntelligencePanel({
     (item) => !deadlineFilter || item.remaining >= 0,
   );
   const proposal =
-    prepared ?? shown.find((item) => item.taskId === taskId) ?? shown[0];
-  const assessment =
-    report.ranked.find(
-      (item) =>
-        item.task.id === (approved?.proposal.taskId ?? proposal?.taskId),
-    ) ?? report.ranked[0];
+    prepared ?? (taskId ? shown.find((item) => item.taskId === taskId) : shown[0]);
+  const assessedId = approved?.proposal.taskId ?? (taskId || proposal?.taskId);
+  const assessment = assessedId
+    ? report.ranked.find((item) => item.task.id === assessedId)
+    : report.ranked[0];
+  const closedIncident = taskId && data.tasks.some(
+    (item) => item.id === taskId && item.status === "Completed",
+  );
+  const prerequisite = assessment?.task.dependency
+    ? data.tasks.find((item) => item.id === assessment.task.dependency)
+    : undefined;
   const event = report.events.find((item) => item.engine === engine);
   const stale =
     !!prepared &&
@@ -415,7 +428,7 @@ export function IntelligencePanel({
         </section>
 
         <section
-          ref={riskRef}
+          ref={riskRef} tabIndex={-1}
           className="panel cc-risk"
           aria-label={tr("Avaliação de risco")}
         >
@@ -495,7 +508,7 @@ export function IntelligencePanel({
                 {tr(". Normalizado = arredondar(pontos × 100 ÷")} {riskCeiling}
                 ).{" "}
                 {approved
-                  ? `${approved.ownerLoad} tarefas em aberto com o novo responsável no momento da aprovação.`
+                  ? operationalText(`${approved.ownerLoad} tarefas em aberto com o novo responsável no momento da aprovação.`)
                   : after !== undefined
                     ? tr(
                         "Projeção calculada com as atribuições preparadas, sem gravar a mudança.",
@@ -570,6 +583,19 @@ export function IntelligencePanel({
                   )}
                 </div>
               )}
+              {assessment.score >= 75 && !approved && (
+                <p className="rule-note">
+                  {tr("Escalonamento interno: revise este incidente crítico antes dos demais.")}
+                </p>
+              )}
+              {prerequisite && prerequisite.status !== "Completed" && (
+                <button
+                  className="button cc-open"
+                  onClick={() => openTask(prerequisite.id)}
+                >
+                  {tr("Acompanhar pré-requisito")} · {operationalText(prerequisite.title)}
+                </button>
+              )}
               <button
                 className="button cc-open"
                 onClick={() => openTask(assessment.task.id)}
@@ -579,7 +605,7 @@ export function IntelligencePanel({
               </button>
             </>
           ) : (
-            <p className="cc-empty">{tr("Nenhuma tarefa em aberto.")}</p>
+            <p className="cc-empty">{tr(closedIncident ? "A tarefa deste incidente foi concluída." : "Nenhuma tarefa em aberto.")}</p>
           )}
         </section>
       </div>

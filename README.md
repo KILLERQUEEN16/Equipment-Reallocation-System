@@ -90,6 +90,8 @@ Export CSV, create the following Airtable fields, and import the CSV. No live Ai
 | Tasks | status | Single select: Pending, In Progress, Blocked, Completed |
 | Tasks | dependency | Text containing task external id |
 | Tasks | classification | Single select: Internal, External |
+| Tasks | kind | Single select: Onboarding, Renewal, Campaign, Deliverable, Follow-up |
+| Tasks | resolution | Long text |
 
 Resolve client/dependency external IDs to linked records manually if desired. Progress is derived and not exported as a stored field. CSV quotes commas/newlines/quotes and prefixes formula-like cell values with an apostrophe for spreadsheet safety. JSON is the lossless backup format.
 
@@ -146,3 +148,5 @@ The coordinated demo uses an approaching Lucky Lane Bowling Center assignment. S
 ## Awakening 0.2.2
 
 [Release notes and engineering verification](AWAKENING-022.md)
+
+[Touchpoints acceptance walkthrough](TOUCHPOINTS-REVIEW.md)

@@ -1,0 +1,55 @@
+1
+00:00:00,000 --> 00:00:06,000
+Before Lazarus, I built Project Nexus to centralize inventory information.
+
+2
+00:00:06,000 --> 00:00:12,000
+In Lazarus, I applied those principles to coordinating teams and deliveries.
+
+3
+00:00:12,000 --> 00:00:20,000
+This scenario has 320 fictional clients, 15 team members, and competing commitments.
+
+4
+00:00:20,000 --> 00:00:27,000
+Onboarding, renewals, and campaigns all need owners, deadlines, and follow-up.
+
+5
+00:00:27,000 --> 00:00:36,000
+From the briefing, I prioritize the Skybound rollout. An overdue delivery needs attention before upcoming deadlines.
+
+6
+00:00:36,000 --> 00:00:47,000
+The delivery has no owner and depends on brand asset approval. Together, those causes explain why the incident moved up the list.
+
+7
+00:00:47,000 --> 00:00:58,000
+I check open work and planned assignments. That keeps the recovery from shifting the problem to someone who is already overloaded.
+
+8
+00:00:58,000 --> 00:01:08,000
+The proposed deadline respects the order of work. Brand assets must be approved before the onboarding handoff.
+
+9
+00:01:08,000 --> 00:01:17,000
+Before deciding, I compare current and projected risk and review the owner and the new deadline.
+
+10
+00:01:17,000 --> 00:01:26,000
+I approve both changes. Risk is recalculated, and the prerequisite stays visible until it is complete.
+
+11
+00:01:26,000 --> 00:01:34,000
+The history records the approval, the evidence, and the before-and-after values.
+
+12
+00:01:34,000 --> 00:01:40,000
+I return to the commitment that still needs follow-up.
+
+13
+00:01:40,000 --> 00:01:48,000
+I record the asset approval and close the delivery after verifying each step.
+
+14
+00:01:48,000 --> 00:01:55,000
+Operations can see what was decided, who owns it, and what still needs to happen.

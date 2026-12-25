@@ -65,6 +65,15 @@ describe("integridade dos dados operacionais", () => {
     expect(saved.activity[0]).toContain("Tarefa revisada");
   });
 
+  it("blocks new open work at capacity while allowing existing work to be updated", () => {
+    const data = seed();
+    expect(() => saveTask(data, { ...data.tasks[0], owner: "Alex Morgan" }))
+      .toThrow("já atingiu o limite");
+    const existing = data.tasks.find((task) => task.owner === "Alex Morgan" && task.status !== "Completed")!;
+    expect(saveTask(data, { ...existing, title: "Record next action" }).tasks)
+      .toContainEqual(expect.objectContaining({ id: existing.id, title: "Record next action" }));
+  });
+
   it("impede sobrescrita de dados corrompidos ou alterados em outra aba", () => {
     const data = seed();
     const broken = memory("{ inválido");
