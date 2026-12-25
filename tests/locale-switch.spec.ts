@@ -30,6 +30,9 @@ for (const [surface, options] of [
       await expect(page.getByRole("heading", { name: "Operations dashboard" })).toBeVisible();
       await expect(page.getByRole("button", { name: /Active clients/ })).toBeVisible();
 
+      await expect(page.locator(".alert-row").first()).toContainText("has no owner.");
+      await expect(page.locator(".alert-row").first()).not.toContainText("está");
+
       await navigate("Intelligence center");
       await page.getByRole("button", { name: /ATLAS-01/ }).click();
       await expect(page.locator(".cc-event")).toContainText("Review overdue onboarding tasks with the client owner.");

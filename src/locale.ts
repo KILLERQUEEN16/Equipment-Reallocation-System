@@ -212,6 +212,7 @@ export function operationalText(value: string) {
     text = text.replaceAll(translated, canonical);
   }
   const phrases: [RegExp, string][] = [
+    [/ está sem responsável\./g, " has no owner."],
     [
       /Demonstração iniciada com (\d+) unidades fictícias, (\d+) integrantes e (\d+) tarefas\./g,
       "Demonstration opened with $1 fictional venues, $2 team members and $3 tasks.",
@@ -350,7 +351,6 @@ export function operationalText(value: string) {
     ],
     [/venceu em /g, "was due on "],
     [/vence em /g, "is due on "],
-    [/ está sem responsável\./g, " has no owner."],
     [
       / depende da resolução de um bloqueio\./g,
       " has an unresolved dependency.",
