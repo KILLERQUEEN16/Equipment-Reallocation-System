@@ -16,7 +16,7 @@ import {
   operationalOverview,
   taskWindows,
 } from "./overview";
-import { Navigation, pageNames, type Page } from "./Navigation";
+import { Navigation, type Page } from "./Navigation";
 import { dateLabel, label as pt, number, searchKey } from "./locale";
 import {
   loadWorkspace,
@@ -40,7 +40,6 @@ import {
   Search,
   Download,
   RotateCcw,
-  ChevronRight,
   Command,
   X,
   Menu,
@@ -299,14 +298,33 @@ function App() {
   ) : null;
   return (
     <div className="shell">
-      <Navigation
-        page={page}
-        mobile={mobile}
-        navigate={navigate}
-        alertCount={alerts.length}
-      />
-      <div className="main">
-        <header className="topbar">
+      <header className="workspace-header">
+        <button
+          className="mobile-menu workspace-menu"
+          type="button"
+          aria-label={tr("Abrir menu")}
+          aria-expanded={mobile}
+          aria-controls="workspace-navigation"
+          onClick={() => setMobile(!mobile)}
+        >
+          <Menu size={20} aria-hidden="true" />
+        </button>
+        <a
+          className="workspace-brand"
+          href="#"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate("Core");
+          }}
+        >
+          <span className="workspace-mark" aria-hidden="true" />
+          <span className="workspace-wordmark">Lazarus</span>
+          <code>UL-001</code>
+        </a>
+        <div className="workspace-context">
+          <time dateTime={operatingDate}>{dateLabel(operatingDate)}</time>
+          <span>{tr("Dados de demonstração")}</span>
+        </div>
           <label className="locale-control">
             <span>{tr("Idioma")}</span>
             <select
@@ -320,24 +338,14 @@ function App() {
               <option value="en">English</option>
             </select>
           </label>
-          <div className="breadcrumb">
-            <button
-              className="mobile-menu"
-              aria-label={tr("Abrir menu")}
-              aria-expanded={mobile}
-              aria-controls="workspace-navigation"
-              onClick={() => setMobile(!mobile)}
-            >
-              <Menu size={20} />
-            </button>
-            <span>{tr("Operação")}</span>
-            <ChevronRight size={13} />
-            <strong>{tr(pageNames[page])}</strong>
-          </div>
-          <span className="demo-pill">
-            {tr("Dados de demonstração")}
-          </span>
-        </header>
+      </header>
+      <Navigation
+        page={page}
+        mobile={mobile}
+        navigate={navigate}
+        alertCount={alerts.length}
+      />
+      <div className="main">
         <main>
           {!edit && !reset && notification}
           <div className="page-heading">

@@ -1,14 +1,5 @@
+import { Info, Settings2 } from "lucide-react";
 import { t as tr } from "./locale";
-import {
-  Activity,
-  CheckSquare,
-  Download,
-  Info,
-  LayoutDashboard,
-  ShieldAlert,
-  Sparkles,
-  Users,
-} from "lucide-react";
 
 export const pageNames = {
   Core: "Visão geral",
@@ -21,16 +12,17 @@ export const pageNames = {
   Settings: "Dados e configurações",
   About: "Sobre",
 };
+
 export type Page = keyof typeof pageNames;
 
 const operations = [
-  ["Core", LayoutDashboard],
-  ["Intelligence", Activity],
-  ["Atlas", Users],
-  ["Nexus", CheckSquare],
-  ["Sentinel", ShieldAlert],
-  ["Oracle", Sparkles],
-  ["History", Activity],
+  "Core",
+  "Atlas",
+  "Nexus",
+  "Sentinel",
+  "Intelligence",
+  "Oracle",
+  "History",
 ] as const;
 
 export function Navigation({
@@ -45,70 +37,43 @@ export function Navigation({
   alertCount: number;
 }) {
   return (
-    <aside
-      className={mobile ? "sidebar show" : "sidebar"}
+    <div
+      className={mobile ? "workspace-nav is-open" : "workspace-nav"}
       id="workspace-navigation"
     >
-      <a
-        className="brand"
-        href="#"
-        onClick={(event) => {
-          event.preventDefault();
-          navigate("Core");
-        }}
-      >
-        <span className="logo" aria-hidden="true">
-          L
-        </span>
-        <span>
-          Lazarus<small><code>UL-001</code> · {tr("Operação")}</small>
-        </span>
-      </a>
-      <nav aria-label={tr("Navegação principal")}>
-        {operations.map(([id, Icon]) => (
+      <nav className="workspace-tabs" aria-label={tr("Navegação principal")}>
+        {operations.map((id) => (
           <button
             key={id}
             type="button"
-            className={page === id ? "nav active" : "nav"}
             aria-current={page === id ? "page" : undefined}
             onClick={() => navigate(id)}
           >
-            <Icon size={18} />
             {tr(pageNames[id])}
             {id === "Sentinel" && alertCount > 0 && (
-              <span className="count" aria-hidden="true">
+              <span className="workspace-alert-count" aria-hidden="true">
                 {alertCount}
               </span>
             )}
           </button>
         ))}
       </nav>
-      <div className="sidebar-bottom">
-        <nav aria-label={tr("Configuração")}>
-          {(
-            [
-              ["Settings", Download],
-              ["About", Info],
-            ] as const
-          ).map(([id, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              className={page === id ? "nav active" : "nav"}
-              aria-current={page === id ? "page" : undefined}
-              onClick={() => navigate(id)}
-            >
-              <Icon size={17} />
-              {tr(pageNames[id])}
-            </button>
-          ))}
-        </nav>
-        <div className="release-note">
-          <b>Awakening</b>
-          <span>0.2.2</span>
-          <small>{tr("Dados salvos neste navegador")}</small>
-        </div>
-      </div>
-    </aside>
+      <nav className="workspace-utilities" aria-label={tr("Configuração")}>
+        {([
+          ["Settings", Settings2],
+          ["About", Info],
+        ] as const).map(([id, Icon]) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={page === id ? "page" : undefined}
+            onClick={() => navigate(id)}
+          >
+            <Icon size={16} aria-hidden="true" />
+            <span>{tr(pageNames[id])}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
   );
 }
