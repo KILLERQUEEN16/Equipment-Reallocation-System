@@ -29,7 +29,7 @@ import { About } from "./About";
 import { evaluate, type Level } from "./intelligence/core";
 import { validateBackup } from "./intelligence/engines";
 import { IntelligencePanel } from "./intelligence/Panel";
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Users,
@@ -92,7 +92,7 @@ function App() {
     }
   });
   setLanguage(language);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = language;
     document.title = `Lazarus UL-001 · ${language === "en" ? "Operations coordination" : "Coordenação operacional"}`;
     try {
@@ -181,8 +181,8 @@ function App() {
     } catch (error) {
       setNotice(
         error instanceof Error && error.name !== "QuotaExceededError"
-          ? operationalText(error.message)
-          : tr("Armazenamento indisponível. Exporte uma cópia dos dados."),
+          ? error.message
+          : "Armazenamento indisponível. Exporte uma cópia dos dados.",
       );
       return false;
     }
@@ -250,13 +250,13 @@ function App() {
           : saveClient(d, edit.value as Client);
       if (save(next)) {
         setEdit(null);
-        setNotice(tr("Alterações salvas."));
+        setNotice("Alterações salvas.");
       }
     } catch (error) {
       setNotice(
         error instanceof Error
-          ? operationalText(error.message)
-          : tr("Não foi possível salvar as alterações."),
+          ? error.message
+          : "Não foi possível salvar as alterações.",
       );
     }
   }
@@ -311,6 +311,7 @@ function App() {
         </button>
         <a
           className="workspace-brand"
+          translate="no"
           href="#"
           onClick={(event) => {
             event.preventDefault();
@@ -334,8 +335,8 @@ function App() {
                 setUiLanguage(event.target.value as Language)
               }
             >
-              <option value="pt-BR">PT-BR</option>
-              <option value="en">English</option>
+              <option value="pt-BR" lang="pt-BR" title="Português (Brasil)">PT-BR</option>
+              <option value="en" lang="en">English</option>
             </select>
           </label>
       </header>
@@ -902,13 +903,9 @@ function App() {
                       await navigator.clipboard.writeText(
                         operationalText(executive),
                       );
-                      setNotice(tr("Resumo copiado."));
+                      setNotice("Resumo copiado.");
                     } catch {
-                      setNotice(
-                        tr(
-                          "Área de transferência indisponível. Selecione e copie o texto do resumo.",
-                        ),
-                      );
+                      setNotice("Área de transferência indisponível. Selecione e copie o texto do resumo.");
                     }
                   }}
                 >
@@ -1009,13 +1006,9 @@ function App() {
                         const data = JSON.parse(await f.text());
                         if (!validateBackup(data)) throw Error();
                         if (save(normalizeDemoText(data), true))
-                          setNotice(tr("Cópia restaurada."));
+                          setNotice("Cópia restaurada.");
                       } catch {
-                        setNotice(
-                          tr(
-                            "Cópia inválida. Os registros existentes foram preservados.",
-                          ),
-                        );
+                        setNotice("Cópia inválida. Os registros existentes foram preservados.");
                       }
                       e.target.value = "";
                     }}
@@ -1092,7 +1085,7 @@ function App() {
                     setReset(false);
                     setGuide(true);
                     navigate("Core");
-                    setNotice(tr("Demonstração restaurada."));
+                    setNotice("Demonstração restaurada.");
                   }
                 }}
               >

@@ -407,3 +407,33 @@ Object.assign(english, {
     "Could not save the intervention. Reload and review the current evidence.",
   "Não foi possível gravar os dados.": "Could not save the data.",
 });
+
+Object.assign(english, {
+  "Revise as tarefas de implantação vencidas com o responsável pelo cliente.":
+    "Review overdue onboarding tasks with the client owner.",
+  "Confirme o planejamento da renovação com o responsável pelo cliente.":
+    "Confirm renewal planning with the client owner.",
+  "Revise o risco registrado com o responsável.":
+    "Review the recorded risk with the owner.",
+  "Corrija as dependências antes de prosseguir.":
+    "Correct the dependencies before proceeding.",
+  "Resolva o primeiro pré-requisito pendente antes de concluir a tarefa.":
+    "Resolve the first unresolved prerequisite before completing the task.",
+  "Confirme o responsável e combine um plano de recuperação.":
+    "Confirm the owner and agree on a recovery plan.",
+  "Revise a capacidade da equipe antes de reatribuir.":
+    "Review team capacity before reassigning work.",
+  "Revise os pré-requisitos pendentes na ordem das dependências.":
+    "Review unresolved prerequisites in dependency order.",
+  "Exporte uma cópia antes de alterações em lote.":
+    "Export a backup before making bulk changes.",
+  "Corrija datas e referências inválidas antes de restaurar os dados.":
+    "Correct invalid dates and references before restoring the records.",
+  "Cliente não localizado": "Client not found",
+  "Responsável fora da equipe cadastrada": "Owner is not on the registered team",
+  "Tarefa concluída sem responsável ou com pré-requisito pendente":
+    "Completed task has no owner or has an unresolved prerequisite",
+  "Prazo inválido": "Invalid deadline",
+  "Revise os fatores antes de alterar a tarefa.":
+    "Review the risk factors before changing the task.",
+});

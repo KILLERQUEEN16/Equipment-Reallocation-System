@@ -93,6 +93,41 @@ export const legacyDemoNotes =
 export const demoNotes =
   "Unidade fictícia. Alinhar com a gerência as reservas de aniversários, as campanhas locais e a captação de visitantes.";
 
+function legacyDate(value: string) {
+  const trimmed = value.trim();
+  const pt = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(trimmed);
+  if (pt) return value.replace(trimmed, dateLabel(`${pt[3]}-${pt[2]}-${pt[1]}`));
+  if (/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(trimmed)) {
+    const parsed = Date.parse(`${trimmed} UTC`);
+    if (Number.isFinite(parsed)) {
+      return value.replace(trimmed, dateLabel(new Date(parsed).toISOString().slice(0, 10)));
+    }
+  }
+  return value;
+}
+
+function legacyLabel(value: string) {
+  const trimmed = value.trim();
+  const canonical = Object.entries(labels).find(([, pt]) => pt === trimmed)?.[0] ?? trimmed;
+  return value.replace(trimmed, label(canonical));
+}
+
+/** Render generated due-time phrases from a previously localized snapshot. */
+export function localizeEvidenceTiming(value: string) {
+  if (language === "pt-BR") {
+    return value
+      .replace(/(\d+) days? (overdue|remaining)/g, (_, n, state) =>
+        daysLabel(state === "overdue" ? -Number(n) : Number(n)),
+      )
+      .replace(/due today/g, daysLabel(0));
+  }
+  return value
+    .replace(/(\d+) dias? (de atraso|restantes?)/g, (_, n, state) =>
+      daysLabel(state === "de atraso" ? -Number(n) : Number(n)),
+    )
+    .replace(/vence hoje/g, daysLabel(0));
+}
+
 export function localizeLegacyAudit(line: string) {
   const raw = line.replace(
     /^((?:AEGIS-05 \| (?:Operator approved|Aprovação registrada) \| )?)(\d{4}-\d{2}-\d{2}T[^ ]+) (?=\|)/,
@@ -101,7 +136,7 @@ export function localizeLegacyAudit(line: string) {
         ? `${prefix}${dateTime(instant)} `
         : original,
   );
-  const tags: Record<string, string> = {
+  const tagNames = {
     "Operator approved": "Aprovação registrada",
     "Client updated": "Cliente atualizado",
     Owner: "Responsável",
@@ -115,19 +150,39 @@ export function localizeLegacyAudit(line: string) {
     Milestone: "Marco",
     Evidence: "Evidências",
     Recommendation: "Recomendação",
+    "Observed risk": "Risco observado",
+    Reason: "Motivo",
   };
-  return raw
+  const tags = new Map(
+    Object.entries(tagNames).flatMap(([en, pt]) => [
+      [en, language === "en" ? en : pt],
+      [pt, language === "en" ? en : pt],
+    ]),
+  );
+  return localizeEvidenceTiming(raw)
     .replace(
-      /AEGIS-05 \| Operator approved \|/,
-      "AEGIS-05 | Aprovação registrada |",
+      /(\| |; )(Due date|Prazo): ([^|;]+)/g,
+      (_, separator, key, values: string) =>
+        `${separator}${tags.get(key)}: ${values.split(" → ").map(legacyDate).join(" → ")}`,
     )
     .replace(
-      /(\| |; )(Client updated|Owner|Status|Due date|Dependency|Work type|Resolution|Accountable|Stage|Milestone|Evidence|Recommendation):/g,
-      (_, separator, key) => `${separator}${tags[key]}:`,
+      /(\| |; )(Status|Situação|Work type|Tipo de tarefa): ([^|;]+)/g,
+      (_, separator, key, values: string) =>
+        `${separator}${tags.get(key)}: ${values.split(" → ").map(legacyLabel).join(" → ")}`,
+    )
+    .replace(
+      /AEGIS-05 \| (Operator approved|Aprovação registrada) \|/,
+      (_, key) => `AEGIS-05 | ${tags.get(key)} |`,
+    )
+    .replace(
+      /(\| |; )([^:;|]+):/g,
+      (segment, separator, key) => tags.has(key) ? `${separator}${tags.get(key)}:` : segment,
     )
     .replace(
       "Demo initialized: 320 fictional venues, 15 team members, 120 commitments.",
-      "Demonstração iniciada com 320 unidades fictícias, 15 integrantes e 120 tarefas.",
+      language === "en"
+        ? "Demo initialized: 320 fictional venues, 15 team members, 120 commitments."
+        : "Demonstração iniciada com 320 unidades fictícias, 15 integrantes e 120 tarefas.",
     );
 }
 
@@ -157,7 +212,6 @@ export function operationalText(value: string) {
     text = text.replaceAll(translated, canonical);
   }
   const phrases: [RegExp, string][] = [
-    [/ está sem responsável\./g, " has no owner."],
     [
       /Demonstração iniciada com (\d+) unidades fictícias, (\d+) integrantes e (\d+) tarefas\./g,
       "Demonstration opened with $1 fictional venues, $2 team members and $3 tasks.",
@@ -218,7 +272,9 @@ export function operationalText(value: string) {
     ],
     [/Dados válidos para cópia/g, "Records ready for backup"],
     [/registros de auditoria/g, "audit records"],
+    [/Tarefa sem responsável/g, "Unassigned task"],
     [/Sem responsável/g, "Unassigned"],
+    [/Não definido\b/g, "Not set"],
     [/(\d+) tarefas em aberto com o novo responsável no momento da aprovação\./g,
       "$1 open tasks for the new owner at approval."],
     [/^Aviso de capacidade: (.+) já atingiu o limite de (\d+) tarefas em aberto\.$/,
@@ -279,6 +335,12 @@ export function operationalText(value: string) {
     [/pré-requisito pendente/g, "unresolved prerequisite"],
     [/prioridade alta/g, "high priority"],
     [/prioridade média/g, "medium priority"],
+    [/prioridade baixa/g, "low priority"],
+    [/^(.*) tem (\d+\/\d+) tarefas em aberto e (\d+) com o mesmo prazo/g,
+      "$1 has $2 open tasks and $3 with the same deadline"],
+    [/(\d+) tarefas do responsável ·/g, "$1 tasks assigned to the owner ·"],
+    [/\. Risco (\d+) → (\d+)\/100\./g, ". Risk $1 → $2/100."],
+    [/Dados inválidos para cópia/g, "Invalid backup data"],
     [/carga do responsável/g, "owner workload"],
     [/saúde do cliente/g, "client health"],
     [/ · saúde /g, " · health "],
@@ -304,7 +366,6 @@ export function operationalText(value: string) {
     ],
     [/Entrega vencida/g, "Overdue delivery"],
     [/Prazo próximo/g, "Approaching deadline"],
-    [/Tarefa sem responsável/g, "Unassigned task"],
     [/Dependência pendente/g, "Unresolved dependency"],
     [/Implantação atrasada/g, "Overdue onboarding"],
     [/Renovação próxima/g, "Approaching renewal"],

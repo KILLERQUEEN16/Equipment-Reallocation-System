@@ -6,6 +6,7 @@ import {
   dateTime,
   daysLabel,
   label,
+  localizeEvidenceTiming,
   localizeLegacyAudit,
   number,
 } from "../locale";
@@ -182,7 +183,7 @@ export function IntelligencePanel({
       );
       setPrepared(null);
       setSchedule((list) => list.filter((id) => id !== prepared.taskId));
-      setMessage(tr("Rejeição registrada. A tarefa permaneceu inalterada."));
+      setMessage("Rejeição registrada. A tarefa permaneceu inalterada.");
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -242,7 +243,7 @@ export function IntelligencePanel({
       >
         <Icon size={17} />
         <span>
-          <code>{id}</code>
+          <code translate="no">{id}</code>
           <small>{tr(label)}</small>
         </span>
         <span
@@ -255,7 +256,12 @@ export function IntelligencePanel({
     );
   }
 
-  const focused = level > 0 ? (approved?.proposal ?? proposal) : undefined;
+  // Prepared state is retained across language changes. Display the current
+  // localized report snapshot when it represents the same proposal.
+  const preparedCopy = prepared
+    ? report.proposals.find((item) => item.signature === prepared.signature) ?? prepared
+    : null;
+  const focused = level > 0 ? (approved?.proposal ?? preparedCopy ?? proposal) : undefined;
   const before = approved?.proposal.score ?? assessment?.score;
   const after = approved?.score ?? projected?.score;
 
@@ -332,7 +338,7 @@ export function IntelligencePanel({
               <div className="cc-event-title">
                 <div>
                   <small>
-                    <code>{event.engine}</code>
+                    <code translate="no">{event.engine}</code>
                   </small>
                   <h3>{tr(event.topic)}</h3>
                 </div>
@@ -522,14 +528,14 @@ export function IntelligencePanel({
                   {(approved?.proposal.evidence ?? assessment.evidence)
                     .split(" · ")
                     .map((factor, index) => (
-                      <li key={index}>{operationalText(factor)}</li>
+                      <li key={index}>{operationalText(localizeEvidenceTiming(factor))}</li>
                     ))}
                 </ul>
               </div>
               {focused && (
                 <div className="cc-recommend">
                   <small>
-                    <code>ORACLE-04</code> ·{" "}
+                    <code translate="no">ORACLE-04</code> ·{" "}
                     {approved
                       ? tr("Recomendação aprovada")
                       : tr("Intervenção recomendada")}
@@ -630,7 +636,7 @@ export function IntelligencePanel({
             <strong>
               {prepared.from || tr("Sem responsável")} → {prepared.owner}
             </strong>
-            <p>{operationalText(prepared.evidence)}</p>
+            <p>{operationalText(preparedCopy?.evidence ?? prepared.evidence)}</p>
             <p>{operationalText(prepared.rationale)}</p>
             {prepared.recoveryDue && (
               <label className="cc-reschedule">
@@ -754,7 +760,7 @@ export function IntelligencePanel({
                   </h3>
                   <p>{operationalText(item.evidence)}</p>
                   <p>
-                    <code>ORACLE-04</code> · {operationalText(item.rationale)}
+                    <code translate="no">ORACLE-04</code> · {operationalText(item.rationale)}
                   </p>
                 </div>
                 <div className="intervention-actions">
