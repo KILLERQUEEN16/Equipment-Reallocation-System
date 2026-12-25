@@ -5,7 +5,6 @@ import {
   Activity,
   ArrowUpRight,
   ChevronRight,
-  ShieldAlert,
   Users,
 } from "lucide-react";
 import { dateLabel, label as pt, number } from "./locale";
@@ -88,7 +87,6 @@ export function Dashboard({
         <section className="panel">
           <div className="panel-heading">
             <h2>
-              <span className="amber-dot" />
               {tr("Prioridades")}
               <span className="badge">{number(urgent.length)}</span>
             </h2>
@@ -108,9 +106,6 @@ export function Dashboard({
               key={a.id}
               onClick={() => jump(a.kind, a.target)}
             >
-              <span className="risk-icon">
-                <ShieldAlert size={18} />
-              </span>
               <div>
                 <strong>{operationalText(a.title)}</strong>
                 <p>{operationalText(a.cause)}</p>
@@ -173,10 +168,10 @@ export function Dashboard({
             <table>
               <thead>
                 <tr>
-                  <th>{tr("ENTREGA")}</th>
-                  <th>{tr("RESPONSÁVEL")}</th>
-                  <th>{tr("PRAZO")}</th>
-                  <th>{tr("SITUAÇÃO")}</th>
+                  <th>{tr("Entrega")}</th>
+                  <th>{tr("Responsável")}</th>
+                  <th>{tr("Prazo")}</th>
+                  <th>{tr("Situação")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -191,7 +186,7 @@ export function Dashboard({
                       tabIndex={0}
                       onKeyDown={(e) => e.key === "Enter" && openTask(t)}
                     >
-                      <td data-label={tr("ENTREGA")}>
+                      <td data-label={tr("Entrega")}>
                         <strong>{operationalText(t.title)}</strong>
                         <small>
                           {d.clients.find((c) => c.id === t.client)?.name}
@@ -211,7 +206,7 @@ export function Dashboard({
                           </small>
                         )}
                       </td>
-                      <td data-label={tr("RESPONSÁVEL")}>
+                      <td data-label={tr("Responsável")}>
                         <span className="avatar tiny">
                           {t.owner
                             ? t.owner
@@ -225,12 +220,12 @@ export function Dashboard({
                         </span>
                       </td>
                       <td
-                        data-label={tr("PRAZO")}
+                        data-label={tr("Prazo")}
                         className={t.due < operatingDate ? "amber" : ""}
                       >
                         {dateLabel(t.due)}
                       </td>
-                      <td data-label={tr("SITUAÇÃO")}>
+                      <td data-label={tr("Situação")}>
                         <span
                           className={
                             "badge " + t.status.toLowerCase().replace(" ", "-")
@@ -249,9 +244,7 @@ export function Dashboard({
           <div className="panel-heading">
             <h2>{tr("Carga da equipe")}</h2>
             <span className="muted">
-              {tr("15 pessoas · capacidade de")}
-              {capacity}
-              {tr("por pessoa")}
+              {tr("15 pessoas · capacidade de")} {capacity} {tr("por pessoa")}
             </span>
           </div>
           {owners.map((o, i) => {

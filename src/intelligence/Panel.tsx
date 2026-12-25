@@ -242,7 +242,7 @@ export function IntelligencePanel({
       >
         <Icon size={17} />
         <span>
-          <b>{id}</b>
+          <code>{id}</code>
           <small>{tr(label)}</small>
         </span>
         <span
@@ -263,8 +263,6 @@ export function IntelligencePanel({
     <div className="command-center cc">
       <div className="cc-bar">
         <div>
-          <Radio size={17} />
-          <strong>{tr("Central de inteligência")}</strong>
           <span>{dateLabel(report.today)}</span>
           <button className="button" onClick={execute}>
             {tr("Executar avaliação")}
@@ -303,7 +301,6 @@ export function IntelligencePanel({
                 )}
               </p>
             </div>
-            <GitBranch size={20} />
           </div>
           <div className="cc-graph">
             <div className="cc-flow-row">
@@ -316,7 +313,6 @@ export function IntelligencePanel({
             <div className="cc-join">
               <ArrowDown size={15} />
               <span>{tr("O risco priorizado orienta a atribuição")}</span>
-              <span aria-hidden="true">↲</span>
             </div>
             <div className="cc-flow-row">
               {node("NEXUS-02")}
@@ -336,7 +332,7 @@ export function IntelligencePanel({
               <div className="cc-event-title">
                 <div>
                   <small>
-                    {event.engine} · {label(event.status)}
+                    <code>{event.engine}</code>
                   </small>
                   <h3>{tr(event.topic)}</h3>
                 </div>
@@ -370,7 +366,7 @@ export function IntelligencePanel({
                     "Limites: execução no navegador, sem acompanhamento em segundo plano. Capacidade e experiência são inferidas dos registros, sem escala de trabalho ou cadastro de competências.",
                   )}
                 </p>
-                <ol>
+                <ol className="execution-log">
                   {runHistory.map((entry, index) => (
                     <li key={index}>
                       {dateTime(entry.at)} ·{" "}
@@ -428,7 +424,8 @@ export function IntelligencePanel({
         </section>
 
         <section
-          ref={riskRef} tabIndex={-1}
+          ref={riskRef}
+          tabIndex={-1}
           className="panel cc-risk"
           aria-label={tr("Avaliação de risco")}
         >
@@ -532,7 +529,7 @@ export function IntelligencePanel({
               {focused && (
                 <div className="cc-recommend">
                   <small>
-                    ORACLE-04 ·{" "}
+                    <code>ORACLE-04</code> ·{" "}
                     {approved
                       ? tr("Recomendação aprovada")
                       : tr("Intervenção recomendada")}
@@ -624,7 +621,7 @@ export function IntelligencePanel({
             <div>
               <h2>{tr("Revisar atribuição")}</h2>
               <p>
-                {prepared.title} · {prepared.client}
+                {operationalText(prepared.title)} · {prepared.client}
               </p>
             </div>
             <ShieldCheck size={21} />
@@ -757,7 +754,7 @@ export function IntelligencePanel({
                   </h3>
                   <p>{operationalText(item.evidence)}</p>
                   <p>
-                    <b>ORACLE-04</b> · {operationalText(item.rationale)}
+                    <code>ORACLE-04</code> · {operationalText(item.rationale)}
                   </p>
                 </div>
                 <div className="intervention-actions">

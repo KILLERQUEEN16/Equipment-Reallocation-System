@@ -99,7 +99,7 @@ export function AuditRecord({ row }: { row: HistoryRow }) {
     <article className="audit-record">
       <header className="audit-record-heading">
         <div>
-          <small>AEGIS-05 · {tr(decisions[e.decision])}</small>
+          <small><code>AEGIS-05</code> · {tr(decisions[e.decision])}</small>
           <h3>{operationalText(e.record.title)}</h3>
         </div>
         <time dateTime={e.at}>{dateTime(e.at)}</time>

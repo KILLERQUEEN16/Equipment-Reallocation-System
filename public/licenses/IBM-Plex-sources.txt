@@ -1,0 +1,7 @@
+IBM Plex Sans and IBM Plex Mono by IBM Corp., under the SIL Open Font License 1.1.
+
+Unmodified Latin WOFF2 files sourced from:
+https://www.npmjs.com/package/@fontsource-variable/ibm-plex-sans/v/5.3.1
+https://www.npmjs.com/package/@fontsource/ibm-plex-mono/v/5.3.2
+
+The corresponding license texts are included in this directory.

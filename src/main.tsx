@@ -63,6 +63,7 @@ import {
   type Task,
 } from "./model";
 import "./style.css";
+import "./enterprise.css";
 const fields: Record<string, string> = {
   name: "Nome",
   owner: "Responsável",
@@ -305,9 +306,9 @@ function App() {
         alertCount={alerts.length}
       />
       <div className="main">
-        <header>
+        <header className="topbar">
           <label className="locale-control">
-            {tr("Idioma")}
+            <span>{tr("Idioma")}</span>
             <select
               aria-label={tr("Idioma")}
               value={language}
@@ -329,23 +330,18 @@ function App() {
             >
               <Menu size={20} />
             </button>
-            {tr("Operação")}
+            <span>{tr("Operação")}</span>
             <ChevronRight size={13} />
             <strong>{tr(pageNames[page])}</strong>
           </div>
           <span className="demo-pill">
-            <span className="dot" />
-            {tr("DADOS DE DEMONSTRAÇÃO")}
+            {tr("Dados de demonstração")}
           </span>
         </header>
         <main>
           {!edit && !reset && notification}
           <div className="page-heading">
             <div>
-              <div className="eyebrow">
-                LAZARUS {tr(pageNames[page]).toLocaleUpperCase(language)}{" "}
-                <span>/ UL-001</span>
-              </div>
               <h1>
                 {page === "Core"
                   ? tr("Painel de operações")
@@ -395,7 +391,6 @@ function App() {
             </div>
             {page === "Core" ? (
               <button className="button" onClick={() => navigate("Oracle")}>
-                <Sparkles size={16} />
                 {tr("Resumo diário")}
                 <ArrowUpRight size={16} />
               </button>
@@ -600,20 +595,19 @@ function App() {
                       key={c.id}
                       onClick={() => openClient(c)}
                     >
-                      <div className="client-top">
-                        <span className="company-icon">
-                          {c.name.slice(0, 2).toUpperCase()}
-                        </span>
-                        <span className="badge">{pt(c.stage)}</span>
+                      <div className="client-name">
+                        <h2>{c.name}</h2>
+                        <p>{c.owner}</p>
                       </div>
-                      <h2>{c.name}</h2>
-                      <p>{c.owner}</p>
-                      <div className="client-progress">
-                        <span>{tr("Progresso da implantação")}</span>
-                        <b>{progress(d, c.id)}%</b>
-                      </div>
-                      <div className="bar">
-                        <i style={{ width: progress(d, c.id) + "%" }} />
+                      <span className="client-stage">{pt(c.stage)}</span>
+                      <div className="client-onboarding">
+                        <div className="client-progress">
+                          <span>{tr("Progresso da implantação")}</span>
+                          <b>{progress(d, c.id)}%</b>
+                        </div>
+                        <div className="bar">
+                          <i style={{ width: progress(d, c.id) + "%" }} />
+                        </div>
                       </div>
                       <dl>
                         <dt>{tr("Próximo marco")}</dt>
@@ -626,18 +620,19 @@ function App() {
                         <dd>
                           {dateLabel(c.renewal)}{" "}
                           <span
-                            className={c.risk === "High" ? "amber" : "green"}
+                            className={c.risk === "High" ? "amber" : "muted"}
                           >
                             {" "}
-                            {tr("· Risco")}
-                            {pt(c.risk).toLocaleLowerCase("pt-BR")}
+                            {tr("· Risco")}{" "}
+                            {pt(c.risk).toLocaleLowerCase(language)}
                           </span>
                         </dd>
                       </dl>
-                      <small>
-                        {tr("Registro fictício")}
-                        <ArrowUpRight size={13} />
-                      </small>
+                      <ArrowUpRight
+                        className="client-open"
+                        size={16}
+                        aria-hidden="true"
+                      />
                     </button>
                   ))}
                 </div>
@@ -687,12 +682,12 @@ function App() {
                   <table>
                     <thead>
                       <tr>
-                        <th>{tr("TAREFA / CLIENTE")}</th>
-                        <th>{tr("RESPONSÁVEL")}</th>
-                        <th>{tr("PRAZO")}</th>
-                        <th>{tr("PRIORIDADE")}</th>
-                        <th>{tr("SITUAÇÃO")}</th>
-                        <th>{tr("TIPO")}</th>
+                        <th>{tr("Tarefa / cliente")}</th>
+                        <th>{tr("Responsável")}</th>
+                        <th>{tr("Prazo")}</th>
+                        <th>{tr("Prioridade")}</th>
+                        <th>{tr("Situação")}</th>
+                        <th>{tr("Tipo")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -703,7 +698,7 @@ function App() {
                           onKeyDown={(e) => e.key === "Enter" && openTask(t)}
                           onClick={() => openTask(t)}
                         >
-                          <td data-label={tr("TAREFA / CLIENTE")}>
+                          <td data-label={tr("Tarefa / cliente")}>
                             <strong>{operationalText(t.title)}</strong>
                             <small>
                               {d.clients.find((c) => c.id === t.client)?.name}
@@ -723,7 +718,7 @@ function App() {
                               </small>
                             )}
                           </td>
-                          <td data-label={tr("RESPONSÁVEL")}>
+                          <td data-label={tr("Responsável")}>
                             <span
                               className={
                                 t.owner
@@ -735,7 +730,7 @@ function App() {
                             </span>
                           </td>
                           <td
-                            data-label={tr("PRAZO")}
+                            data-label={tr("Prazo")}
                             className={
                               t.due < operatingDate && t.status !== "Completed"
                                 ? "amber"
@@ -744,7 +739,7 @@ function App() {
                           >
                             {dateLabel(t.due)}
                           </td>
-                          <td data-label={tr("PRIORIDADE")}>
+                          <td data-label={tr("Prioridade")}>
                             <span
                               className={
                                 "badge priority-" + t.priority.toLowerCase()
@@ -753,7 +748,7 @@ function App() {
                               {pt(t.priority)}
                             </span>
                           </td>
-                          <td data-label={tr("SITUAÇÃO")}>
+                          <td data-label={tr("Situação")}>
                             <span
                               className={
                                 "badge status-" +
@@ -763,7 +758,7 @@ function App() {
                               {pt(t.status)}
                             </span>
                           </td>
-                          <td data-label={tr("TIPO")}>
+                          <td data-label={tr("Tipo")}>
                             {pt(t.kind || "Onboarding")}
                             <small>{pt(t.classification)}</small>
                           </td>
@@ -860,7 +855,7 @@ function App() {
                       </small>
                     )}
                     <div className="recommendation">
-                      <small>{tr("AÇÃO RECOMENDADA")}</small>
+                      <small>{tr("Ação recomendada")}</small>
                       <p>{operationalText(a.action)}</p>
                     </div>
                     <button
@@ -1055,10 +1050,9 @@ function App() {
           )}
           <footer>
             <span>
-              LAZARUS UL-001 <b>/ AWAKENING 0.2.2</b>
+              Lazarus <code>UL-001</code> <b>· Awakening 0.2.2</b>
             </span>
             <span>
-              <span className="dot" />
               {tr("Dados fictícios · Armazenamento local")}
             </span>
           </footer>

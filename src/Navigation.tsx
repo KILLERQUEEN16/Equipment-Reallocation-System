@@ -61,10 +61,9 @@ export function Navigation({
           L
         </span>
         <span>
-          LAZARUS<small>{tr("UL-001 · OPERAÇÕES")}</small>
+          Lazarus<small><code>UL-001</code> · {tr("Operação")}</small>
         </span>
       </a>
-      <div className="nav-label">{tr("OPERAÇÃO")}</div>
       <nav aria-label={tr("Navegação principal")}>
         {operations.map(([id, Icon]) => (
           <button
